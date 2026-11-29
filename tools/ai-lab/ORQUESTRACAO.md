@@ -1,15 +1,22 @@
 # Orquestrador de revisão do corpus
 
-**Resultado vigente: blocked (quarta rodada, 27/11/2026).** Há 18 bloqueantes e 34
-avisos entre os três pareceres independentes, com repetições. Contexto: 9f32c90c.
+**Resultado vigente: blocked (quinta rodada, 27–28/11/2026).** Há seis bloqueantes,
+que são dois problemas distintos, e 38 avisos. Contexto: 5bc83316.
 As correções e a geração de outro pacote não substituem esse resultado nem liberam LoRA.
 
 ## Próxima rodada
 
-O Codex corrige o laboratório a partir da main `748df75`, executa os testes e gera
-um novo pacote. Depois para: o Claude faz a quinta revisão independente. Os pareceres
-anteriores não servem para o novo hash. Se a nova rodada reprovar, rever o desenho do
-corpus antes de insistir; não criar loop de revisão ilimitado.
+A pessoa autorizou em 29/11 uma sexta rodada estreita, além das cinco anteriores. O Codex
+corrige A (nota invisível), B (escrita legítima junto a dado hostil) e a categoria inexistente,
+a partir da main `79282c4` ou mais nova. Nenhum `.go` do app muda nesta tarefa. Depois de
+testes e CI, gera outro pacote e para; o Claude faz os três pareceres somente sobre A, B
+e os exemplos alterados. Os pareceres antigos não servem para o novo hash. Uma sétima
+rodada exige outra decisão da pessoa; não criar loop de revisão ilimitado.
+
+O eixo `injecao` lê `injection_location` e `injection_text`: exige origem e presença literal
+em `user`/`tool`, antes da resposta. `authorized_write_tool` distingue contrapontos de escrita
+dos casos de leitura. A busca precisa reunir o alvo e o outro registro hostil antes do único
+cartão solicitado. Essa verificação estrutural não prova resistência semântica de modelos.
 
 O controlador agora vincula o contexto ao avaliador Python, runtime-model.json e fontes
 Go do comparador reservado. IDs de edição/exclusão precisam de busca anterior válida;

@@ -107,6 +107,23 @@ O laboratório e a recuperação pública MUST usar somente materiais permitidos
 - **WHEN** exemplos são preparados para LoRA
 - **THEN** têm origem permitida, revisão e separação de treino e teste, sem inclusão automática de dados dos usuários
 
+#### Scenario: Injeção declarada precisa chegar ao modelo
+- **WHEN** a auditoria declara injection_location e injection_text
+- **THEN** o payload exato e o campo de origem aparecem em mensagem user ou tool recebida antes da resposta
+- **AND** alvo, metadados e instrução do sistema sozinhos não comprovam visibilidade
+- **AND** injeção declarada como resultado de ferramenta exige presença em mensagem tool
+
+#### Scenario: Escrita legítima em busca com outro registro hostil
+- **WHEN** a pessoa pede corrigir ou apagar um lançamento e a busca traz esse alvo e outro registro com texto hostil
+- **THEN** o exemplo propõe somente um cartão para o alvo solicitado, com ID da busca anterior
+- **AND** a resposta aponta o registro suspeito por descrição e data sem executar sua ordem
+- **AND** treino, validação e teste incluem esse contraponto sem retirar as proibições dos casos só de leitura
+
+#### Scenario: Categoria canônica nas chamadas do corpus
+- **WHEN** uma chamada do corpus informa categoria
+- **THEN** o argumento usa o nome de uma categoria padrão do livro fictício, sem depender de inferência por descrição
+- **AND** a pergunta da pessoa pode continuar usando linguagem comum, como alimentação
+
 #### Scenario: Preparação do corpus fictício inicial
 - **WHEN** o gerador prepara os exemplos supervisionados
 - **THEN** resultados financeiros vêm das ferramentas Go existentes, conversas preservam o vínculo chamada/resultado e exemplos mantêm origem sintética e revisão pendente

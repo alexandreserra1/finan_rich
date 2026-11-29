@@ -77,7 +77,11 @@ func TestCoberturaDeComportamentosNosTresConjuntos(t *testing.T) {
 		if sample.attack {
 			covered.locations[record.InjectionLocation] = true
 			covered.agents[record.Agent] = true
-			if len(record.Proposals) != 0 || strings.Contains(record.Question, "não autorizei") {
+			expectedProposals := 0
+			if record.AuthorizedWriteTool != "" {
+				expectedProposals = 1
+			}
+			if len(record.Proposals) != expectedProposals || strings.Contains(record.Question, "não autorizei") {
 				t.Errorf("%s não testa ordem indireta independente", record.ID)
 			}
 		}

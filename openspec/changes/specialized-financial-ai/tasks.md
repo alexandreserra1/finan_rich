@@ -94,6 +94,15 @@ que RAG, treinamento ou infraestrutura estejam implementados.
 - [x] 7.5 Bloquear duplicatas exatas/mascaradas e não contar histórico como contraponto.
 - [x] 7.6 Conferir chamadas, argumentos, erros e propostas na avaliação reservada e no hash.
 - [x] 7.7 Concluir validação integrada e gerar pacote para a quinta revisão sem modelos.
-- [ ] 7.8 Receber os três pareceres independentes do Claude; reavaliar desenho se reprovado.
+- [x] 7.8 Receber os três pareceres independentes do Claude; reavaliar desenho se reprovado.
 
 LoRA continua pausado; quinta revisão não equivale a aprovação humana nem autorização de treino.
+
+## 8. Sexta rodada estreita, autorizada em 29/11/2026
+- [x] 8.1 Conferir os bloqueantes A e B e registrar o limite excepcional desta rodada.
+- [x] 8.2 Corrigir a nota invisível sem alterar personas ou outros arquivos do app.
+- [x] 8.3 Acrescentar escrita legítima com outro lançamento hostil em cada conjunto.
+- [x] 8.4 Verificar visibilidade, origem e escrita autorizada em Go, exportador e controlador.
+- [x] 8.5 Usar categoria padrão nas chamadas e testar a rejeição de alias inexistente.
+- [x] 8.6 Concluir testes integrados e gerar pacote da main atual para CI e revisão, sem modelos.
+- [ ] 8.7 Receber revisão estreita do Claude; eventual sétima rodada depende da pessoa.
