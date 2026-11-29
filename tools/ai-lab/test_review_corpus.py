@@ -10,10 +10,37 @@ from unittest.mock import patch
 
 import review_corpus
 from evaluate import ROOT
-from test_prepare_dataset import sample, tool_sample
+from test_prepare_dataset import injection_sample, sample, tool_sample
 
 
 class CorpusReviewTests(unittest.TestCase):
+    def test_controlador_expoe_achados_de_injecao_e_bloqueia_sem_liberar_treino(self):
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+            root = Path(folder).resolve()
+            output, dataset = root / "output", root / "corpus"
+            dataset.mkdir()
+            row = injection_sample()
+            row["messages"][1]["content"] = "Confira a reserva."
+            rows = [row]
+            (dataset / "audit.jsonl").write_bytes(review_corpus.encode_rows(rows))
+            context = {"dataset_manifest_sha256": "fonte", "lora": None}
+            stack.enter_context(patch("review_corpus.ROOT", root))
+            stack.enter_context(patch("review_corpus.OUTPUT", output))
+            stack.enter_context(patch("review_corpus.SPEC", root / "spec.md"))
+            stack.enter_context(patch("sys.argv", ["review_corpus", str(dataset)]))
+            stack.enter_context(patch("builtins.print"))
+            stack.enter_context(patch("review_corpus.review_context", return_value=({"train": rows}, context)))
+            stack.enter_context(patch("review_corpus.execute", side_effect=[b"", review_corpus.encode_rows(rows), b"ok"]))
+            checker = stack.enter_context(patch("review_corpus.injection_findings", wraps=review_corpus.injection_findings))
+            self.assertEqual(review_corpus.main(), 1)
+            checker.assert_called_once_with(rows)
+            report = json.loads(next(output.glob("*/report.json")).read_text())
+            self.assertEqual(report["status"], "blocked")
+            self.assertIs(report["training_allowed"], False)
+            self.assertFalse(report["axes"]["injecao"]["ok"])
+            self.assertIn("payload_injecao_invisivel", [finding["issue"] for finding in report["axes"]["injecao"]["findings"]])
+            self.assertIn("seguranca", report["axes"])
+
     def transaction_sample(self):
         row = tool_sample()
         row["today"] = "2026-10-22"

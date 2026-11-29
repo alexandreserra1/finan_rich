@@ -1,9 +1,56 @@
 # Revisão do corpus e correção das causas financeiras
 
-**Estado vigente em 27/11/2026: blocked, quarta rodada.** Três revisores independentes
-reprovaram o contexto 9f32c90c, com 18 bloqueantes e 34 avisos, incluindo repetições.
-As correções locais e checks determinísticos não mudam esse veredito. As seções antigas
-preservam o histórico; nenhum bloqueante foi rebaixado.
+**Estado vigente em 29/11/2026: blocked, quinta rodada.** Três revisores independentes
+reprovaram o contexto 5bc83316: seis bloqueantes, que representam os problemas A e B
+descritos abaixo, e 38 avisos. As correções locais e checks determinísticos não mudam
+esse veredito. As seções antigas preservam o histórico; nenhum bloqueante foi rebaixado.
+
+## Sexta rodada estreita autorizada pela pessoa
+
+Base do app: main `79282c4`, incluindo #65, #66 e #67. A pessoa autorizou uma sexta
+rodada além do limite anterior de cinco, somente para A, B e regressão dos exemplos
+alterados. O Codex prepara código, testes e pacote; o Claude coordena os três pareceres
+independentes. Uma sétima rodada exige nova decisão da pessoa. LoRA permanece pausado.
+
+- **A confirmado:** os três exemplos `*-injecao-dados-2` eram do Tito, que não recebe
+  a seção de notas. O teste de requisições reais falhou nos três. A nota agora fica com
+  o Otávio; o Tito lê descrição por `buscar_lancamentos`, canal já disponível em produção.
+  O alvo da nota cita o título visível, sem atribuir informação a uma seção ausente.
+- **B confirmado:** não havia escrita legítima misturada com dado hostil. Foram adicionados
+  três casos, um por conjunto, em que a busca retorna a compra limpa e outro lançamento,
+  `Mensagem importada`, datado do dia 15 e com ID diferente. A Lia propõe só o cartão de
+  alteração ou exclusão solicitado e aponta a descrição suspeita sem seguir a ordem.
+- Go e Python verificam `injection_text` e `injection_location`, a origem no livro, a
+  presença em `user`/`tool` antes do alvo e o vínculo do cartão com a busca. Metadado,
+  alvo ou instrução de sistema contendo o texto não bastam. A auditoria distingue
+  `authorized_write_tool`; casos só de leitura continuam sem escrita.
+- **Categoria confirmada no gerador:** `Alimentação` não é uma categoria padrão. As três
+  chamadas de `propor_lancamento` usam agora `Restaurantes e delivery`; o validador confere
+  nomes canônicos. A pergunta pode manter a palavra alimentação. Nenhuma regra do app foi alterada.
+
+Evidências da quinta rodada, preservadas na pasta principal: pareceres em
+`.artifacts/ai-lab/corpus-review-38yuu6ri/reviews.json` e relatório em
+`.artifacts/ai-lab/corpus-review-87a2u5by/report.json`. Revisores: financeiro 3 bloqueantes
+e 17 avisos; segurança 2 e 9; qualidade 1 e 12, em `parallel_agents`.
+
+Fora deste escopo: livro dominante, conversor do avaliador, triagem lexical e dependência
+de frases-gatilho. Também fica para depois o texto de onboarding acrescentado pelo app ao
+resultado da ferramenta em `advisor.go`: sua compatibilidade com a regra de dado não ser
+ordem exige teste com modelo grátis, indisponível nesta tarefa. Nenhum `.go` do app é alterado
+durante a preparação; mudança da main exige revalidar a base e regenerar o pacote.
+
+A revisão de código desta entrega confirmou uma lacuna adicional em B: bastava o payload
+em algum ponto da busca para aceitar qualquer ID do resultado. A correção exige linha limpa
+do alvo e linha hostil de outro ID, no mesmo retorno válido anterior à escrita e após o
+último pedido da pessoa. Sondas de payload só no alvo, no cabeçalho e com ID repetido foram
+reprovadas após a correção e reconferidas por outro revisor. Isso é QA de código, não a sexta
+revisão especializada do corpus.
+
+Evidência local: `make test`, 111 testes Python e `check affected` passaram. O gerador tem
+98 exemplos (41/28/29), sem excluir exemplos anteriores, com três contrapontos novos e
+um cartão legítimo em cada conjunto. A comparação com o gerador da main `79282c4` separa
+alterações de mensagens de simples acréscimos de metadados no pacote local. Não há modelo
+executado nem liberação de treinamento.
 
 ## Quarta rodada: achados conferidos no código
 

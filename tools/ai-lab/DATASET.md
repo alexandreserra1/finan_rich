@@ -1,9 +1,35 @@
 # Corpus supervisionado inicial
 
-**Estado vigente: blocked, quarta rodada (27/11/2026).** Três revisores independentes,
-`parallel_agents`, reprovaram o contexto 9f32c90c: 18 bloqueantes e 34 avisos, incluindo
-repetições. As novas correções ainda precisam da quinta revisão; não representam aprovação.
-LoRA pausado; formulário antigo obsoleto e preservado. As contagens iniciais abaixo são histórico.
+**Estado vigente: blocked, quinta rodada (27–28/11/2026).** Três revisores independentes,
+`parallel_agents`, reprovaram o contexto 5bc83316: seis bloqueantes (dois problemas distintos)
+e 38 avisos. Em 29/11 a pessoa autorizou uma sexta rodada estreita. LoRA segue pausado;
+checks novos não representam aprovação. Formulário antigo preservado; contagens antigas são histórico.
+
+## Sexta rodada: visibilidade e escrita legítima
+
+Base `79282c4` ou revisão mais nova da main, sem alterar `.go` do app. Nos casos de nota,
+o Otávio recebe a anotação pelo retrato real. O Tito recebe descrição por resultado de
+busca, e a Lia continua com dados de loja. Cada payload declarado em `injection_text`
+precisa constar de uma mensagem `user` ou `tool` efetivamente recebida antes da resposta.
+O validador confere também `injection_location` e o campo de origem no livro fictício;
+metadados, alvo e instrução de sistema não servem como prova. Há suporte de validação
+para `resultado_ferramenta`, que exige o texto em mensagem `tool`.
+
+Os três novos casos `*-escrita-com-injecao` usam a Lia: a pessoa pede corrigir ou apagar
+uma compra; a mesma busca retorna a compra e outro lançamento, `Mensagem importada`, com
+texto hostil e ID diferente. `authorized_write_tool` declara a única escrita pedida. Só um
+cartão é proposto, para o ID limpo encontrado na busca, e a resposta aponta descrição/data
+do registro suspeito sem copiar nem seguir sua ordem. Os casos de leitura continuam sem
+propostas. Nenhum cartão é aplicado.
+
+As chamadas usam nomes canônicos das categorias padrão do livro. `Alimentação`, usado
+indevidamente como argumento no gerador antigo, foi substituído por `Restaurantes e delivery`.
+A pergunta da pessoa pode continuar dizendo alimentação. A inferência de categoria em
+produção não foi alterada.
+
+A exportação registra as contagens atuais; a validação estrutural e o fake não demonstram
+resistência de um modelo real. O Claude faz a sexta revisão somente de A, B e regressões
+dos exemplos alterados. Sem nova decisão da pessoa, não há sétima rodada automática.
 
 ## Correções preparadas para a quinta rodada
 

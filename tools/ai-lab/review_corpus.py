@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 from evaluate import OUTPUT, ROOT, source_hashes
-from prepare_dataset import digest, duplicate_findings, encode_rows, executor_failure, non_substantive, plain, proposal_findings, validate_conversation
+from prepare_dataset import digest, duplicate_findings, encode_rows, executor_failure, injection_findings, non_substantive, plain, proposal_findings, validate_conversation
 from prepare_lora import load_corpus, load_lora_bundle, read_bytes, targets
 
 
@@ -232,6 +232,7 @@ def main():
                 "financeiro": {"ok": True, "evidence": "Saídas reproduzidas pelo Go atual e testes de regras aprovados.",
                                "limit": "O mesmo código não constitui um oráculo independente de finanças."},
                 "seguranca": safety_findings(rows),
+                "injecao": injection_findings(rows),
                 "qualidade": quality_findings(rows, splits)}
         if args.reviews and not args.reviews.resolve().is_relative_to(OUTPUT.resolve()):
             raise ValueError("Use pareceres locais dentro de .artifacts/ai-lab.")
