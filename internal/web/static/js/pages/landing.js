@@ -191,7 +191,7 @@ export function render() {
         <div class="lp-dlgrid">
           <a class="lp-dl" href="${LOGIN}"><b>Navegador</b><span>Entre com Google e use agora, sem instalar nada.</span>${ARROW}</a>
           <a class="lp-dl" href="/baixar"><b>Android</b><span>Baixe o app pelo QR code ou direto no celular.</span>${ARROW}</a>
-          <a class="lp-dl" href="${REPO}#instalar-no-computador" rel="noopener"><b>Mac, Windows e Linux</b><span>Instale o programa com um comando no terminal. A IA pode rodar no próprio computador.</span>${ARROW}</a>
+          <a class="lp-dl" href="${REPO}/blob/main/docs/GUIA-DE-USO.md#1-instale-o-finan_rich-um-comando" rel="noopener"><b>Mac, Windows e Linux</b><span>Instale o programa com um comando no terminal. A IA pode rodar no próprio computador.</span>${ARROW}</a>
         </div>
       </div></section>
 
