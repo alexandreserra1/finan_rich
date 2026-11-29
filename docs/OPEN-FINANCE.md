@@ -48,7 +48,7 @@ autorização escrita para o nosso modelo, não presumir permissão pela possibi
 ## Por que não um "conectar banco" com um clique
 
 A desvantagem do modelo atual é que cada pessoa faz o cadastro na Pluggy sozinha (uns 10
-minutos, passo a passo no [README](../README.md)).
+minutos, passo a passo no [guia de uso](GUIA-DE-USO.md#3-opcional-traga-os-lançamentos-direto-do-banco-open-finance-grátis)).
 
 Um botão integrado para clientes exige definir e validar:
 

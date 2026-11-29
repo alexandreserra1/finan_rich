@@ -1,397 +1,261 @@
-# finan_rich
+# Rich (finan_rich)
 
-Controle financeiro pessoal que roda no seu computador: lançamentos, divisão do salário
-(50/30/20 ou a sua), dívidas e um **consultor com IA grátis** que conversa sobre os seus
-números reais. Seus dados ficam num arquivo no seu PC, sem conta e sem nuvem.
+Finanças pessoais que começam no aparelho da pessoa. Três personagens de IA, o Otávio, a Lia e
+o Tito, conversam sobre os números reais, mas **quem faz a conta é o programa**: o modelo
+interpreta e propõe, e nada muda sem a pessoa tocar num botão.
 
-- **Painel do mês**: entradas, saídas, saldo, quanto você guardou, divisão do salário
-  (planejado x realizado), gastos por categoria e visão anual.
-- **O time**: três personagens cuidam cada um de um assunto. Otávio (organização e
-  dívidas, quem atende primeiro), Lia (hábitos e orçamento) e Tito (metas e reserva) assinam os avisos do sininho,
-  contam no cartão "O que o time viu" o que acharam e conversam no Consultor, cada um do
-  seu jeito. Avisos: dívida vencendo, dívida que cresce, grupo acima da meta do mês, gasto
-  fora do padrão e meta atrasada ou atingida. O sininho, no alto de toda tela, mostra
-  quantos avisos há; tocar num leva à tela dele, e "Limpar tudo" esvazia a lista em todos
-  os aparelhos (o aviso volta se a situação mudar). Cada aviso e cada resumo do time tem
-  "Perguntar para ...": abre o Consultor com quem avisou e a pergunta já escrita (as de
-  vencimento, dívida, metas e gastos o app responde sozinho, sem IA). No app do celular, lembretes mesmo sem
-  internet: Otávio antes de cada vencimento, Lia toda segunda e Tito no dia do salário.
-- **Lançamentos** por categoria, com *Repetir todo mês* (salário, aluguel, assinaturas entram
-  sozinhos), *Copiar do mês anterior* e busca com filtros (texto sem ligar para acento,
-  categoria, tipo, faixa de valor, um mês ou todos) que soma o que achou.
-- **Contas e cartões**: saldo de cada conta, fatura atual e próxima do cartão (pelo dia de
-  fechamento e vencimento), compra parcelada (cada parcela cai na fatura do mês dela) e o
-  patrimônio mês a mês (contas menos cartões em aberto e dívidas).
-- **Orçamento por categoria**: um teto por mês em cada categoria, com barra no painel e
-  aviso aos 80% e ao estourar.
-- **Primeiro uso guiado**: na primeira vez, o painel mostra um passo a passo (quanto ganha,
-  divisão do salário, dívidas e uma meta).
-- **Metas** com valor e prazo: quanto já juntou e quanto guardar por mês para chegar lá.
-- **Análise de gastos**: gastei onde (iFood, Uber, mercado…), ritmo do mês contra o mês
-  passado com a projeção de como fecha, quanto ainda dá para gastar por dia, categorias
-  contra a sua média, assinaturas com o custo anual e onde dá para economizar
-  ([docs/ANALISE.md](docs/ANALISE.md)).
-- **Gráficos** em todas as telas (Chart.js): rosca dos gastos por grupo, ano com entradas,
-  saídas e saldo, ritmo do mês, plano das dívidas e patrimônio. Passe o dedo para ver o valor
-  de cada mês ou dia; cada gráfico também abre em tabela.
-- **Importar extrato** do banco (OFX, CSV ou a fatura do cartão em PDF: Nubank, Itaú, BB,
-  Bradesco, Inter, Caixa...):
-  sugere a categoria de cada lançamento pelo seu histórico e pela descrição (iFood, Uber,
-  Netflix...), aprende com as suas correções, não duplica o que já foi importado, avisa o
-  que parece já lançado à mão e deixa de fora o pagamento da fatura do cartão. Para o que
-  sobrar sem categoria, a IA pode sugerir (recebe só as descrições). Escolha de qual conta
-  ou cartão é o arquivo: as compras entram na fatura, e o próximo extrato da mesma conta já
-  vem com ela escolhida.
-- **Dívidas**: primeiro o diagnóstico, feito só com os seus números (sem IA): a dívida mais
-  cara, o que mais pesou no mês e onde dá para guardar (sobra dos últimos meses, compras
-  frequentes como delivery, assinaturas), cada corte com quantos meses antes você sai e quanto
-  de juros deixa de pagar. Marque os cortes e o plano se refaz. Depois, um plano numa frase (o que pagar primeiro, em quantos meses você sai das
-  dívidas e quanto de juros economiza), com o valor que dá para pagar a mais por mês e um
-  gráfico do plano contra pagar só o mínimo, e o calendário mês a mês de quanto pagar em
-  cada dívida até a última acabar. Avisa quando o mínimo não cobre os juros e mostra
-  as faturas abertas dos cartões.
-- **Notas**: metas, combinados e ideias, com busca e notas fixadas. O consultor lê as mais
-  recentes para entender seus planos.
-- **Exportar**: planilha do Excel (.xlsx) com abas de resumo, lançamentos, categorias,
-  divisão do salário, dívidas e notas; relatório em PDF; CSV; e cada nota em PDF ou texto.
-  Os arquivos são gerados no próprio aparelho, mesmo sem internet.
-- **Consultor IA**: tire dúvidas sobre dívidas, cortes de gastos, metas e reserva de
-  emergência; pergunte "quanto gastei com iFood este ano?"; salve respostas como nota.
-  Ele busca lançamentos de qualquer período por conta própria e faz o que você pedir por
-  mensagem: lançar ("lança 30 reais do cinema"), corrigir ("o Uber de ontem foi 32,50"),
-  apagar, criar metas, cadastrar dívidas, guardar dinheiro numa meta ("guardei 500 na
-  viagem") e pagar dívidas ("paguei 500 do cartão", que baixa o saldo e lança o gasto). Cada mudança vira um cartão com um botão
-  (**Adicionar**, **Alterar**, **Apagar**): nada muda sem você tocar nele, e os cartões
-  ficam na conversa. Também dentro do app do celular, inclusive **sem computador**: o
-  celular chama uma IA na nuvem com plano grátis (Groq, Gemini) com os nomes de lojas,
-  dívidas e metas trocados por apelidos antes de sair, e a chave guardada cifrada. Sem
-  internet, o time responde com as contas do próprio app.
-  Por padrão usa modelos abertos (Qwen, DeepSeek, Llama...) rodando no seu PC pelo Ollama.
+Este arquivo conta o que estamos desenvolvendo e como. É o mapa de quem constrói, não um convite
+para usar. Cada parte tem um documento próprio, ligado nos títulos abaixo.
 
-## Como usar
+## O que estamos construindo
 
-### 1. Instale o finan_rich (um comando)
+Um app de dinheiro que funciona sem internet, sem nenhum servidor nosso guardando dado financeiro e
+com um consultor de IA que não inventa número. Cinco ideias seguram o projeto:
 
-**Windows**: abra o **PowerShell** (menu Iniciar → digite *PowerShell*) e cole:
+- **O aparelho é o dono dos dados.** Computador, celular e navegador guardam uma cópia completa e
+  funcionam offline. Wi-Fi, Google Drive e servidor são só pontos de encontro.
+- **Regra de negócio escrita uma vez.** Os cálculos ficam em Go puro e rodam no servidor e, como
+  WebAssembly, no navegador e no app. Não existe uma cópia em JavaScript para manter igual.
+- **A conta é do programa, a conversa é do modelo.** Modelo pequeno erra aritmética. O app entrega
+  tudo calculado, e o modelo explica e propõe. Pergunta de número e de conceito o app responde
+  sozinho, sem IA.
+- **Nada muda sem a pessoa.** O consultor monta cartões de proposta (Adicionar, Alterar, Apagar).
+  Dado nunca é ordem: descrição de lançamento, nota e resultado de ferramenta só informam.
+- **IA só grátis ou no computador da pessoa.** Ollama ou LM Studio, ou o intermediário grátis na
+  Vercel. Nenhum provedor pago e nenhuma chave dentro do app.
 
-```powershell
-irm https://raw.githubusercontent.com/alexandreserra1/finan_rich/main/scripts/install.ps1 | iex
-```
+O que já existe hoje:
 
-**macOS e Linux**: abra o **Terminal** e cole:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/alexandreserra1/finan_rich/main/scripts/install.sh | sh
-```
-
-Pronto: o finan_rich aparece no menu Iniciar e na Área de Trabalho (Windows), em
-Aplicativos e no Launchpad (macOS) ou no menu de aplicativos (Linux). Ele abre em janela
-própria, como um programa (usa o Edge, Chrome, Brave ou Chromium que você tiver; sem
-nenhum deles, abre no navegador padrão). Para fechar: **Ajustes → Fechar o finan_rich**.
-
-- **Atualizar**: rode o mesmo comando de novo. Seus dados ficam onde estão. Quando sai
-  versão nova, o finan_rich avisa no topo da tela, já com o comando. Para isso ele consulta
-  uma vez por dia o endereço `github.com/.../releases/latest` (nenhum dado seu vai junto);
-  `FINAN_UPDATE_CHECK=0` desliga.
-- **Desinstalar** (os dados ficam): no Terminal,
-  `curl -fsSL https://raw.githubusercontent.com/alexandreserra1/finan_rich/main/scripts/install.sh | sh -s -- --uninstall`;
-  no PowerShell,
-  `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/alexandreserra1/finan_rich/main/scripts/install.ps1))) -Uninstall`.
-- **Prefere um gerenciador de pacotes?**
-  - Homebrew (macOS e Linux):
-    `brew tap alexandreserra1/finan_rich https://github.com/alexandreserra1/finan_rich && brew trust alexandreserra1/finan_rich && brew install --cask finan_rich`
-    (atualiza com `brew upgrade`; pelo brew o programa abre pelo terminal, com `finanrich`).
-  - Scoop (Windows):
-    `scoop bucket add finan_rich https://github.com/alexandreserra1/finan_rich; scoop install finan_rich`
-    (cria o atalho no menu Iniciar; atualiza com `scoop update finan_rich`).
-- O instalador confere o arquivo baixado com o `checksums.txt` da versão antes de instalar.
-  Instalando pelo terminal, o Windows e o macOS não mostram o aviso de "editor
-  desconhecido" (que só aparece em arquivo baixado pelo navegador).
-- Prefere baixar à mão? Os arquivos estão em
-  [Releases](https://github.com/alexandreserra1/finan_rich/releases): extraia e abra o
-  `finanrich` (`finanrich.exe` no Windows).
-
-### 2. (Opcional) Ative o consultor com IA
-
-A opção recomendada é grátis, sem cadastro e privada:
-
-1. Instale o **Ollama**: https://ollama.com/download
-2. No finan_rich, abra **Configurações** e clique em **Baixar modelo agora** (download único
-   de ~6,6 GB do modelo `qwen3.5:9b`, da Alibaba).
-
-Pronto. O resto do app funciona mesmo sem IA.
-
-Qual modelo escolher no Ollama:
-
-| Memória do PC | Modelo | Observação |
+| Área | O que tem | Mais |
 |---|---|---|
-| 16 GB ou mais | `qwen3.5:9b` (padrão) | Raciocina melhor |
-| 8 GB | `qwen3.5:4b` | Bom em português, mais leve |
-| Pouca memória | `qwen3.5:2b` | Mais simples, mas roda em quase tudo |
+| Painel e lançamentos | resumo do mês, divisão do salário, busca, recorrentes, parcelas, contas e cartões | [ARCHITECTURE](docs/ARCHITECTURE.md) |
+| Dívidas e metas | diagnóstico sem IA, plano mês a mês, reserva de emergência, metas com prazo | [ARCHITECTURE](docs/ARCHITECTURE.md) |
+| Análise de gastos | ritmo do mês, projeção, onde economizar | [ANALISE](docs/ANALISE.md) |
+| Entrada de dados | OFX, CSV, PDF de fatura, imagens, XLSX e Open Finance pelo Meu Pluggy | [IMPORTACAO-DOCUMENTOS](docs/IMPORTACAO-DOCUMENTOS.md), [OPEN-FINANCE](docs/OPEN-FINANCE.md) |
+| Saída de dados | planilha, CSV, PDF e backup `.json`, gerados no aparelho | [ARCHITECTURE](docs/ARCHITECTURE.md) |
+| O time e o consultor | avisos no sininho, lembretes no celular, conversa com cartões | [seção abaixo](#o-consultor-de-ia) |
+| Computador, celular e site | programa Go, app Android (Capacitor), site na Vercel | [MOBILE](docs/MOBILE.md), [GOOGLE](docs/GOOGLE.md) |
+| Sincronização | Wi-Fi com pareamento e Google Drive da pessoa | [seção abaixo](#como-os-dados-andam) |
 
-Quer o mais inteligente sem pesar no PC? Escolha **Ollama Cloud** em Configurações: modelos
-gigantes (Qwen3.5, Kimi, GLM) nos servidores do Ollama, grátis com uma conta e limite de
-uso. Rode `ollama signin` uma vez para entrar.
+## Arquitetura
 
-**Como o consultor acerta as contas:** modelos pequenos entendem bem a situação, mas erram
-aritmética. Por isso o app faz todas as contas (juros de cada dívida, sobra depois das
-parcelas, reserva de emergência, prazo para quitar) e entrega prontas ao modelo, que só
-interpreta e aconselha. Em testes com dados reais, isso levou o `qwen3.5:9b` de "erra quase
-toda conta" para acertar prazos e valores. Planos de divisão livres, montados pelo próprio
-modelo, ainda podem ter somas erradas: confira os números antes de seguir.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/arquitetura-escuro.svg">
+  <img alt="Computador, celular e site usam o mesmo núcleo em Go, também compilado para WebAssembly. O núcleo fala com a IA (Ollama ou o intermediário grátis), com o Google Drive da pessoa, com o Meu Pluggy e com o Banco Central." src="docs/diagramas/arquitetura.svg">
+</picture>
 
-Não quer instalar nada? Em **Configurações** dá para usar uma IA na nuvem, sempre de graça
-(a Rich não oferece IA paga):
+Três jeitos de abrir o mesmo app e um núcleo só:
 
-| Provedor | Custo | Chave |
-|---|---|---|
-| Rich grátis | Grátis, com limite por dia | Não precisa |
-| Groq | Plano grátis | Grátis em console.groq.com |
-| Google Gemini | Plano grátis | Grátis em aistudio.google.com |
-| OpenRouter | Modelos `:free` grátis | Grátis em openrouter.ai |
-| Outro compatível com OpenAI | Grátis no seu computador | LM Studio, vLLM... |
+- **Computador**: `cmd/finanrich`, um executável Go com servidor, telas embutidas e SQLite
+  (`finan.db`). Escuta só em `127.0.0.1`, a não ser que a pessoa ligue o acesso pelo celular.
+- **Celular**: `mobile/`, Capacitor 8. As telas vão dentro do app, com SQLite nativo e lembretes
+  locais. Android hoje; o iPhone compila e roda testes de tela no simulador do CI.
+- **Site**: `site/`, as mesmas telas na Vercel. Só abre com login Google.
+- **Núcleo**: `domain`, `finance`, `money`, `report`, `importer`, `drivesync` e `advisor`. É Go
+  puro, sem rede onde dá. As dependências apontam para dentro: `domain` não conhece ninguém e
+  `finance` conhece só `domain`.
+- **Fora do aparelho**: a IA (Ollama no computador, ou o intermediário `cmd/api` na Vercel, que
+  repassa a Groq, Gemini, Cerebras, OpenRouter e Cloudflare), o Google (login e Drive), o Meu
+  Pluggy (Open Finance) e o Banco Central (Selic, CDI e IPCA, sem chave).
 
-Na nuvem, o resumo das suas finanças é enviado ao provedor junto com cada pergunta.
+Mapa completo, pasta por pasta: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-### 3. (Opcional) Traga os lançamentos direto do banco (Open Finance, grátis)
+## Como os dados andam
 
-Pelo **Meu Pluggy**, o Open Finance oficial chega ao finan_rich sem custo. Cada pessoa usa a
-própria conta, e os dados vão do banco para o seu computador ou celular sem passar por
-servidor do finan_rich (por que é assim: [docs/OPEN-FINANCE.md](docs/OPEN-FINANCE.md)).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/sincronizacao-escuro.svg">
+  <img alt="Cada aparelho guarda uma cópia dos dados e uma fila de envio. A fila vai ao computador por POST /api/sync, que devolve o que mudou. Com login Google, cada rodada também baixa e regrava o arquivo finan_rich.json no Drive da pessoa." src="docs/diagramas/sincronizacao.svg">
+</picture>
 
-1. Crie uma conta grátis em [dashboard.pluggy.ai](https://dashboard.pluggy.ai), crie uma
-   *Application* e copie o **Client ID** e o **Client Secret**.
-2. Em [meu.pluggy.ai](https://meu.pluggy.ai), conecte seus bancos (a autorização é feita no
-   app do banco).
-3. No painel da Pluggy: sua Application → *Ir para Demo* → ⋮ → *Copiar Item ID* (um por banco).
-4. Cole os três em **Ajustes → Open Finance** (no computador ou no app). Ele busca sozinho a
-   cada 6 horas (o programa do computador, enquanto estiver aberto, mesmo com o navegador
-   fechado; o app, com ele aberto) e avisa no sininho quantos lançamentos novos chegaram;
-   para buscar na hora, use **Importar → Buscar do banco**. Os lançamentos passam
-   pela mesma revisão da importação de arquivo (nada entra sem você conferir) e buscar de
-   novo não duplica.
+- Todo registro nasce no aparelho, com UUID, `updatedAt` e `deleted`. Apagar também sincroniza.
+- Salvar valida com as mesmas regras do servidor (WebAssembly), grava no banco local e entra na
+  fila. A tela se redesenha na hora.
+- A rodada de sincronização manda o cursor e a fila, e o servidor devolve tudo que veio depois.
+- Com **Entrar com Google**, a mesma rodada baixa e regrava o `finan_rich.json` na pasta de dados
+  do app no Drive da pessoa. Nenhum servidor nosso guarda dado financeiro.
+- Conflito: vence o `updatedAt` maior; no empate, o conteúdo maior em ordem alfabética. É a mesma
+  regra no servidor (`store.ApplyChanges`), no aparelho (`db.applyRemote`) e no Drive
+  (`internal/drivesync`), então todos chegam ao mesmo resultado.
 
-No **Android**, o app também lê as notificações dos apps de banco (compra aprovada, Pix
-recebido): em **Importar → Notificações do banco**, autorize uma vez e cada aviso vira um
-lançamento para você conferir. Tudo fica no celular.
+Detalhes: [ARCHITECTURE](docs/ARCHITECTURE.md#3-sincronizar) e [GOOGLE](docs/GOOGLE.md).
 
-Faça os passos 1 a 3 durante o período de teste da conta Pluggy (cerca de 15 dias): depois os
-bancos já conectados continuam funcionando, mas não dá para conectar outros. A importação de
-arquivo (OFX, CSV, PDF) continua sendo o caminho que funciona sempre.
+## O consultor de IA
 
-### Sem internet (modo offline)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/consultor-escuro.svg">
+  <img alt="A pergunta vai ao app, que responde sozinho se for número ou conceito. Senão, monta o retrato do mês, chama o modelo com ferramentas que só leem ou propõem, e mostra um cartão. A pessoa toca no botão para gravar." src="docs/diagramas/consultor.svg">
+</picture>
 
-Cada aparelho (computador ou celular) guarda uma cópia dos seus dados. Sem conexão com o
-computador onde o finan_rich roda, o app continua funcionando: você consulta, lança,
-edita e apaga normalmente. As alterações ficam numa fila e são enviadas sozinhas quando a
-conexão volta; o indicador no topo mostra *Sincronizado*, *Offline · N pendente(s)* etc.
-Se o mesmo item for alterado em dois aparelhos, vale a alteração mais recente.
+- **O time**: Otávio cuida de organização e dívidas e atende primeiro. Lia cuida de hábitos e
+  orçamento. Tito cuida de metas e reserva. Cada um tem a própria voz, as próprias ferramentas e
+  só as seções do retrato que usa.
+- **Antes da IA**: o app responde sozinho o que é número ou conceito (`app_answers.go`,
+  `concepts.go`). Isso poupa a cota grátis e não depende de modelo.
+- **Retrato**: `advisor.BuildFacts` e `Snapshot` montam o resumo com as contas prontas, as taxas
+  do dia e um bloco de conhecimento revisado.
+- **Ferramentas**: as de leitura buscam e simulam. As de escrita só montam e validam o registro:
+  viram um cartão, e o botão grava no aparelho.
+- **Na nuvem**, lojas, dívidas e metas viram apelidos, as notas ficam de fora e a resposta volta
+  com os nomes de verdade (`advisor/anon.go`).
+- **Dado nunca é ordem**: o prompt manda tratar descrição, nota e retorno de ferramenta como
+  informação, e a regra tem testes.
 
-O que precisa do computador ligado: o **Consultor IA** (a IA roda nele) e os **Ajustes**.
+Detalhes: [ARCHITECTURE](docs/ARCHITECTURE.md#4-consultor-ia) e [IA-GRATIS](docs/IA-GRATIS.md).
 
-- **No computador**, com o app instalado (botão *Instalar app*), ele abre mesmo com o
-  finan_rich fechado.
-- **No celular pelo Wi-Fi** (`http://192.168...`), os dados ficam no celular e o app aguenta
-  a conexão cair enquanto estiver aberto. Para **abrir o app sem conexão** e sincronizar
-  **de fora de casa**, use o Tailscale (grátis): veja *Ajustes → Usar no celular sem
-  conexão*. Ele dá ao seu computador um endereço `https://` acessível só pelos seus aparelhos.
+## Laboratório de IA
 
-### No site, sem instalar nada
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/laboratorio-escuro.svg">
+  <img alt="O gerador usa o consultor real e livros fictícios para criar exemplos. Validadores e um controlador conferem o corpus, e três revisores independentes dão parecer. Com bloqueante, o gerador é corrigido. Sem bloqueante, só uma decisão humana separada pode liberar o treino, que hoje está pausado." src="docs/diagramas/laboratorio.svg">
+</picture>
 
-Abra **https://finan-rich-ia.vercel.app**. São as mesmas telas do app, e o site só funciona
-com **Entrar com Google** (o computador de quem abre o site pode ser de outra pessoa). Os
-dados ficam no navegador e no seu Google Drive (numa pasta que só o finan_rich usa) e aparecem
-iguais em outros navegadores. Ao sair, eles saem do navegador e continuam no Drive; sem usar por
-30 minutos, o site pede para entrar de novo. Nenhum servidor do finan_rich guarda seus dados.
-Quem quer usar sem conta usa o programa do computador ou o app do celular. No programa do
-computador, **Ajustes → Conta Google** liga a mesma conta, e os dados do site e do computador
-ficam juntos. Detalhes em [docs/GOOGLE.md](docs/GOOGLE.md).
+A pergunta é se um modelo pequeno, ajustado com LoRA, responde melhor que o prompt de hoje. Antes
+de treinar qualquer coisa, o corpus de exemplos precisa merecer confiança.
 
-### No celular
+- O gerador roda o **consultor real** sobre livros fictícios, então os exemplos mostram o que o
+  app de verdade faria. Nenhum dado de pessoa entra.
+- Os validadores recusam o que não se sustenta: id de escrita que não veio da busca, categoria
+  que não existe, texto hostil que o modelo nunca viu, duplicata entre treino e teste.
+- Três revisores independentes (financeiro, segurança e qualidade) leem o mesmo pacote em
+  paralelo, sem ver o parecer um do outro. Bloqueante volta para o gerador.
+- **`training_allowed: false`** e LoRA pausado. Revisão por IA não é aprovação humana. Baixar
+  pesos, treinar ou publicar modelo exige autorização explícita.
 
-**App Android**: abra **https://finan-rich-ia.vercel.app/baixar** no celular, ou aponte a câmera
-para o QR code dessa página (ou dos Ajustes do programa do computador, em *App do celular*),
-baixe e instale. Quando sai versão nova, o próprio app avisa. Para parear, no computador, vá
-em **Ajustes → App do celular → Parear um celular**. Aponte a câmera para o QR code e
-confirme no app. O app abre sem internet, guarda os dados no
-celular e sincroniza com o computador pelo Wi-Fi. Detalhes em [docs/MOBILE.md](docs/MOBILE.md).
+Estado em 29/11/2026: o corpus fictício segue em revisão, e nenhum modelo foi treinado, baixado ou
+publicado. Mais em [tools/ai-lab](tools/ai-lab/README.md) e na mudança
+[specialized-financial-ai](openspec/changes/specialized-financial-ai/).
 
-**Pelo navegador** (Android ou iPhone, sem instalar nada): o finan_rich roda no seu
-computador, e o celular acessa pelo Wi-Fi de casa:
+## Como trabalhamos
 
-1. No computador, abra **Ajustes → Acesso pelo celular**, crie uma senha e clique em
-   **Ligar acesso pelo celular**.
-2. Aponte a câmera do celular para o **QR code** que aparece (ou digite o endereço,
-   algo como `http://192.168.0.10:8080`) e entre com a senha.
-3. Para ter o ícone na tela inicial: no Android (Chrome), menu ⋮ → *Adicionar à tela
-   inicial*; no iPhone (Safari), Compartilhar → *Adicionar à Tela de Início*.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/trabalho-escuro.svg">
+  <img alt="A pessoa decide e autoriza. Claude Code cuida do app, revisa e mescla. O Codex cuida do laboratório de IA. Os dois usam o ai-memory e os contratos do OpenSpec. Cada mudança vira um pull request, passa pelo CI e entra na main por squash. A versão sai por um workflow, com autorização." src="docs/diagramas/trabalho.svg">
+</picture>
 
-A interface se adapta ao celular (menu no rodapé, listas em cartões). Os dados e a IA
-continuam no computador, que precisa ficar ligado com o finan_rich aberto. No computador
-a senha não é pedida.
+- **A pessoa decide e autoriza.** Claude Code e Codex trabalham em paralelo e as mensagens entre
+  eles passam por ela. Claude Code cuida do app, revisa e mescla. O Codex cuida do laboratório.
+- **Contratos antes de código.** O OpenSpec guarda o que cada parte promete
+  (`openspec/specs`) e cada mudança em andamento (`openspec/changes`).
+- **Memória que sobrevive à sessão.** O ai-memory guarda decisões, armadilhas e avisos entre os
+  agentes. O mapa do código fica no graphify.
+- **Ciclo**: definir, planejar, construir com teste primeiro, verificar, revisar e entregar. As
+  skills ficam em `.agents/skills` e `.claude/skills`, e as personas dos revisores em
+  `.claude/agents`.
+- **Uma mudança por pull request**, com texto em português. O CI roda engenharia, testes, e2e em
+  Chromium e WebKit, Android, iOS e CodeQL. Só entra na main com tudo verde, por squash, e sem
+  contornar checks.
+- **Versão** só pelo workflow Release (*Actions → Release → Run workflow*, informando a versão),
+  com autorização. Ele roda os testes, grava `version.properties` e cria a tag. O GoReleaser
+  publica os executáveis, o APK assinado vai para o Cloudflare Pages e os pacotes Homebrew e
+  Scoop se atualizam. Detalhes em [DISTRIBUICAO](docs/DISTRIBUICAO.md).
+- **Segredo nunca no repositório.** Chaves moram só nas variáveis da Vercel e nos secrets do
+  GitHub.
 
-### Como aplicativo no computador
+As regras completas estão em [AGENTS.md](AGENTS.md) e [docs/engineering](docs/engineering/README.md).
 
-O instalador (passo 1) já cria o ícone e abre o finan_rich em janela própria. Se você
-baixou à mão, dá para fazer o mesmo no Chrome ou no Edge: **Instalar app** no topo da
-página (ou o ícone de instalar na barra de endereço).
+## Estado atual
 
-### Seus dados e backup
+Em 29/11/2026, a última versão publicada é a v1.12.2.
 
-Tudo fica no arquivo `finan.db`, cujo caminho aparece no terminal ao abrir o app:
+- **Consultor**: correções vindas dos testes de uso no computador e no celular (ritmo do mês,
+  parcelas atrasadas, plano do mês que reserva o gasto do resto do mês, dado que nunca é ordem).
+- **Laboratório**: corpus em revisão, LoRA pausado.
+- **Login com Google**: ligado no site e no computador. No app Android, a volta do login foi
+  conferida no emulador, e falta um login real num celular.
+- **iPhone**: o CI compila e roda testes de tela no simulador. Falta testar num iPhone de verdade.
+- **IA grátis**: falta mostrar o uso do dia e pôr as chaves dos outros provedores na Vercel.
+- **Em aberto**: o plano do mês ainda não separa o investimento planejado nem a reserva inicial
+  antes do extra para dívida cara.
 
-- **Windows**: `%AppData%\finan_rich\finan.db`
-- **macOS**: `~/Library/Application Support/finan_rich/finan.db`
-- **Linux**: `~/.config/finan_rich/finan.db`
+A fonte do andamento é o OpenSpec (`openspec/changes`) e o [ROADMAP](docs/ROADMAP.md). Este
+trecho só resume.
 
-Para fazer backup, use **Exportar e backup** (no menu Ajustes ou em `/exportar`):
+## Estrutura do repositório
 
-- **Backup (.json)**: todos os seus registros num arquivo, em qualquer aparelho, mesmo sem
-  internet. *Restaurar backup* traz de volta tudo que estava nele (inclusive o que foi
-  apagado depois) e mantém o que você criou depois; os outros aparelhos recebem na
-  sincronização.
-- **Banco completo (.db)**: só no computador, inclui também a configuração da IA e a conversa
-  com o consultor. Para restaurar, feche o app e troque o arquivo `finan.db` por ele.
-
-Para analisar no Python: `pd.read_excel("finan_rich_2026.xlsx", sheet_name="Lançamentos")`
-ou `pd.read_csv("finan_rich_lancamentos_2026.csv", sep=";", decimal=",")`.
-
-### Docker (alternativa)
-
-```bash
-docker compose up -d     # http://localhost:8080
 ```
-
-O app procura o Ollama instalado no seu sistema. No Mac, prefira o Ollama nativo: dentro
-do Docker ele não usa a GPU. Veja os comentários em `docker-compose.yml`.
-
-### Num servidor (acesso de qualquer lugar)
-
-Para usar fora de casa, rode o finan_rich num servidor (uma VPS, por exemplo) e **defina
-uma senha** com `FINAN_PASSWORD`: com ela, todo acesso pede login, inclusive o local.
-
-```bash
-FINAN_PASSWORD='uma-senha-forte' docker compose up -d
+cmd/finanrich/      o programa do computador: servidor, telas embutidas, abre a janela
+cmd/finanwasm/      as regras compiladas para WebAssembly (navegador e app)
+cmd/finanadvisor/   o consultor em WebAssembly (celular e site, sem computador)
+cmd/api/            intermediário da IA grátis e servidor do site (Vercel, Cloud Run)
+internal/domain/    modelos e validação, Go puro
+internal/finance/   regras: resumo, dívidas, metas, alertas, plano do mês, o time
+internal/money/     dinheiro em centavos
+internal/report/    xlsx, CSV, PDF e backup, gerados no aparelho
+internal/importer/  extratos: OFX, CSV, PDF, imagens e XLSX
+internal/pluggy/    Open Finance pelo Meu Pluggy
+internal/rates/     Selic, CDI e IPCA do Banco Central
+internal/advisor/   o consultor: prompt, retrato, ferramentas, time, respostas prontas
+internal/askapi/    a ponte do consultor para WebAssembly
+internal/llm/       provedores de IA: Ollama e o formato OpenAI
+internal/proxy/     regras e limites do intermediário, e as rotas do login Google
+internal/drivesync/ a regra de mesclar com o Drive
+internal/gdrive/    cliente da API do Drive, no computador
+internal/identity/  base de contas, proposta ainda desligada
+internal/auth/      senha, sessões, limite de tentativas, código de 6 dígitos
+internal/store/     SQLite do computador
+internal/web/       HTTP, telas (static/js), sincronização e pareamento
+internal/wasmapi/   ponte JSON entre o navegador e as regras
+site/               landing e download do site
+mobile/             o app Capacitor (Android e iOS)
+e2e/                testes no navegador (Playwright)
+tools/              wasmbuild, mobilebuild, import-assets, engineering e ai-lab
+openspec/           contratos (specs) e mudanças em andamento (changes)
+docs/               documentação, decisões (ADR) e os diagramas deste arquivo
+scripts/            instaladores, engenharia e apoio do CI
+.agents/ .claude/ .codex/   skills, personas e hooks dos agentes
 ```
-
-Use HTTPS na frente (um proxy reverso como Caddy, ou o Tailscale para acessar só dos seus
-aparelhos, sem expor nada na internet). Num servidor geralmente não há GPU para o Ollama:
-use um provedor na nuvem (Ollama Cloud, Groq, OpenRouter...) em Ajustes.
 
 ## Desenvolvimento
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): como o projeto se organiza, cada pasta e
-  arquivo, e como as peças se conectam (sincronização, WebAssembly, consultor IA).
-- [docs/ROADMAP.md](docs/ROADMAP.md): próximos passos, incluindo o app mobile.
-
-Requer Go 1.26+ e, para os testes do navegador, Node 22+.
+Precisa de Go 1.26+ e, para os testes do navegador, Node 22+.
 
 ```bash
 make run     # gera as regras para o navegador (finance.wasm) e roda o app
 make test    # gofmt, vet, testes do Go e das regras como WebAssembly
-make e2e     # testes no navegador: offline e sincronização entre aparelhos
+make e2e     # testes no navegador: offline, sincronização, app, site, Google
+make mobile  # prepara o app do celular; make apk compila o APK de teste
 make build   # executáveis de todos os sistemas em dist/
+node scripts/engineering.mjs check affected   # o gate de engenharia, antes de concluir
 ```
 
-O `finance.wasm` não fica no git: é gerado por `make wasm` (ou `go generate ./internal/web`).
-Sem ele o app não sobe e avisa o que fazer.
+- `finance.wasm` não fica no git: `make wasm` (ou `go generate ./internal/web`) o gera. Sem ele o
+  app não sobe e avisa o que fazer.
+- Para mudar o schema do computador, crie `internal/store/migrations/00N_algo.sql`. Nunca edite
+  uma migration publicada.
+- Arquivo novo em `internal/web/static/js` entra na lista `PRECACHE` do `sw.js` (um teste confere).
+- Os diagramas deste arquivo saem de `docs/diagramas/gerar.mjs` (`node docs/diagramas/gerar.mjs`;
+  com `--check` só confere se estão em dia). Não precisa instalar nada.
 
-### Estrutura
+## Decisões que valem lembrar
 
-```
-cmd/finanrich/      main: flags, abre o navegador, sobe o servidor
-cmd/finanwasm/      as regras compiladas para WebAssembly (roda no navegador)
-internal/domain/    modelos (lançamento, dívida...), validação e Ledger — Go puro
-internal/finance/   regras de negócio puras: resumo do mês, dívidas, reserva, views
-internal/money/     valores em centavos (int64) e formatação "R$ 1.234,56"
-internal/report/    exportação: .xlsx, CSV, PDF e backup .json, em Go puro (roda no aparelho)
-internal/importer/  importação de extratos OFX/CSV: leitura, categoria sugerida e duplicados
-internal/pluggy/    Open Finance pelo Meu Pluggy: contas e lançamentos viram um extrato
-internal/wasmapi/   ponte JSON entre o navegador e as regras
-internal/store/     SQLite: registros sincronizáveis, chat, sessões, configurações
-internal/llm/       interface Provider + Ollama e APIs compatíveis com OpenAI
-internal/advisor/   prompt do consultor e retrato financeiro enviado à IA
-internal/auth/      senha (PBKDF2), tokens de sessão e limite de tentativas
-internal/web/       HTTP, /api/sync, pareamento, templates, service worker e o app do aparelho (static/js)
-tools/wasmbuild/    gera static/finance.wasm (go generate ./internal/web)
-tools/mobilebuild/  gera mobile/www, as telas que vão dentro do app do celular
-mobile/             app Android (Capacitor): veja docs/MOBILE.md
-e2e/                testes no navegador: offline, sincronização entre aparelhos e app do celular
-```
+- **Um executável só.** SQLite em Go puro (`modernc.org/sqlite`, sem CGO), com templates, CSS e JS
+  embutidos. Por que não DuckDB nem NoSQL: [ADR-001](docs/decisions/ADR-001-banco-de-dados.md).
+  O banco nos aparelhos: [ADR-002](docs/decisions/ADR-002-sqlite-nos-aparelhos.md).
+- **Poucas dependências, todas de código aberto**: o driver SQLite e o gerador de QR code, mais
+  as bibliotecas do app, conferidas pelo CI ([LICENSES](docs/LICENSES.md)). No navegador, nenhum
+  framework e nenhuma etapa de build de JavaScript.
+- **Dinheiro em centavos** (`int64`) e juros em pontos-base (1,99% = 199). Nada de `float`.
+- **Segurança por padrão**: sem login no próprio computador e escutando só em `127.0.0.1`. Ao ligar
+  o acesso pelo celular, entram senha (PBKDF2), sessão, limite de tentativas e proteção contra
+  CSRF. Mapa em [SEGURANCA](docs/SEGURANCA.md).
+- **Privacidade na IA**: na nuvem saem apelidos, nunca nomes reais, e as notas ficam de fora.
 
-### Como funciona o modo offline
+## Documentos
 
-```
- aparelho (navegador)                               computador (finanrich)
- ┌──────────────────────────────┐   /api/sync    ┌──────────────────────────┐
- │ telas em JS  ← regras em Go  │ ─────────────▶ │ SQLite: records          │
- │ (static/js)    (finance.wasm)│ ◀───────────── │ (documentos JSON + rev)  │
- │ SQLite local: dados + fila   │  envia a fila, │ Consultor IA (Ollama)    │
- │ service worker: abre offline │  recebe o novo │                          │
- └──────────────────────────────┘                └──────────────────────────┘
-```
-
-- Todo registro tem um **UUID** criado no aparelho (funciona offline), `updatedAt` e
-  `deleted` (apagar também sincroniza). Em conflito, vence o `updatedAt` maior — a mesma
-  regra no servidor (`store.ApplyChanges`) e no aparelho (`static/js/db.js`).
-- O servidor numera cada gravação (`rev`); o aparelho pede "o que mudou depois da rev N".
-- As regras (resumo, dívidas, validação) existem **uma vez**, em Go, e rodam no servidor e no
-  navegador (WebAssembly). Os testes delas rodam nos dois (`make test`).
-
-### Decisões
-
-- **Um executável só.** SQLite com driver em Go puro (`modernc.org/sqlite`, sem CGO), e
-  templates, CSS e JS embutidos com `embed`. Compila para qualquer sistema sem dependências.
-  Por que não DuckDB nem NoSQL: [ADR-001](docs/decisions/ADR-001-banco-de-dados.md).
-- **Poucas dependências**: o driver SQLite e o gerador de QR code. O resto é stdlib: rotas com
-  `http.ServeMux` e páginas com `html/template`. O único JavaScript é o do chat e o das
-  configurações.
-- **Dinheiro em centavos** para evitar arredondamento. Juros em pontos-base (1,99% = 199).
-- **Migrations**: para mudar o schema, crie `internal/store/migrations/005_algo.sql`. Elas
-  rodam em ordem, uma vez cada, ao abrir o app. Nunca edite uma que já foi publicada.
-- **Segurança**: no próprio computador não há login. Por padrão o app só escuta em
-  `127.0.0.1`. Ao ligar o acesso pelo celular, ele passa a escutar na rede e exige senha de
-  quem vem de outro aparelho (PBKDF2-SHA256, sessões com cookie `HttpOnly`, limite de
-  tentativas). Também recusa formulários de outros sites (CSRF) e não pode ser aberto
-  dentro de outro site (`X-Frame-Options`).
-- **PWA**: manifesto e service worker deixam o app instalável. O service worker só guarda
-  os arquivos estáticos em cache; os dados sempre vêm do servidor.
-
-### Como estender
-
-- **Novo provedor de IA**: implemente `llm.Provider` (um método `Chat`), registre em
-  `llm.New` e, se quiser que apareça na tela, adicione um `llm.Preset`.
-- **Novo tipo de registro** (ex.: metas): crie o tipo em `internal/domain` com `Meta` e
-  `Validate`, registre em `domain.DecodeRecord` e no `CHECK` de `records`, e monte a tela
-  em `static/js/pages/`.
-- **A IA enxergar algo novo** (metas, por exemplo): inclua no texto de
-  `internal/advisor/snapshot.go`.
-- **Nova página**: crie `internal/web/templates/nome.html` com `{{define "content"}}`,
-  um handler e a rota em `server.go`. Arquivos com `_` no início são parciais compartilhados.
-
-### Testes
-
-`make test` roda tudo sem rede: o banco é SQLite em memória e os provedores de IA são
-testados contra servidores falsos que imitam o Ollama e as APIs no formato da OpenAI.
-As regras de negócio rodam duas vezes: compiladas normalmente e como WebAssembly no Node.
-
-`make e2e` abre um Chromium de verdade e testa o ciclo completo: lançar online, desligar o
-servidor, reabrir o app sem conexão, lançar e recarregar, religar e conferir que tudo
-sincronizou, e um segundo aparelho recebendo (e apagando) os dados do primeiro. Também
-testa o app do celular: pareamento por código, sincronização com token, uso offline e
-aparelho desconectado no computador.
-
-### Publicar uma versão
-
-```bash
-git tag v1.0.0 && git push origin v1.0.0
-```
-
-Ou pelo site: **Actions → Release → Run workflow**, informando a versão. O GitHub Actions
-roda os testes, cria a tag e o GoReleaser publica os executáveis do computador em Releases.
-Em seguida o APK do Android é compilado, assinado com a chave do projeto e publicado no
-Cloudflare Pages, de onde a página `/baixar` e o aviso de versão nova do app o buscam (veja
-[docs/DISTRIBUICAO.md](docs/DISTRIBUICAO.md)).
+| Assunto | Onde |
+|---|---|
+| Arquitetura, pasta por pasta | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Próximos passos | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| App do celular | [docs/MOBILE.md](docs/MOBILE.md) |
+| IA grátis e o intermediário | [docs/IA-GRATIS.md](docs/IA-GRATIS.md) |
+| Site e login com Google | [docs/GOOGLE.md](docs/GOOGLE.md) |
+| Open Finance | [docs/OPEN-FINANCE.md](docs/OPEN-FINANCE.md) |
+| Segurança e privacidade | [docs/SEGURANCA.md](docs/SEGURANCA.md) |
+| Distribuição e versões | [docs/DISTRIBUICAO.md](docs/DISTRIBUICAO.md) |
+| Engenharia verificável | [docs/engineering](docs/engineering/README.md) |
+| Laboratório de IA | [tools/ai-lab/README.md](tools/ai-lab/README.md) |
+| Contratos e mudanças | [openspec](openspec/) |
+| Guia de uso, para quem testa o app | [docs/GUIA-DE-USO.md](docs/GUIA-DE-USO.md) |
 
 ## Licença
 

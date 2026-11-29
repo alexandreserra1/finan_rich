@@ -1,8 +1,9 @@
 # Arquitetura do finan_rich
 
 Este documento explica como o projeto está organizado: o que cada pasta e arquivo faz,
-como as peças se conectam e por que as decisões foram tomadas. Para instalar e usar,
-veja o [README](../README.md); para os próximos passos, o [ROADMAP](ROADMAP.md).
+como as peças se conectam e por que as decisões foram tomadas. Para o panorama do que
+estamos construindo, veja o [README](../README.md); para instalar e usar, o
+[guia de uso](GUIA-DE-USO.md); para os próximos passos, o [ROADMAP](ROADMAP.md).
 
 Evolução experimental da IA: [arquitetura e validação](../openspec/changes/specialized-financial-ai/design.md).
 O laboratório não altera o provedor padrão. As correções do consultor são tratadas
@@ -240,7 +241,8 @@ aparelho                                      servidor
 | `.dockerignore` | Deixa fora da imagem Docker o que não é código Go (`mobile/`, `node_modules`). |
 | `mobile/` | App Android (Capacitor). Explicado em [MOBILE.md](MOBILE.md). |
 | `LICENSE` | Todos os direitos reservados (código à vista; até 7/11/2026, MIT). |
-| `README.md` | Como instalar, usar e desenvolver. |
+| `README.md` | O que estamos construindo, a arquitetura em diagramas e como trabalhamos. |
+| `docs/GUIA-DE-USO.md` | O que o app faz hoje e como instalar e usar (para quem testa). |
 | `docs/` | Esta documentação e o roadmap. |
 
 ### `cmd/` — programas

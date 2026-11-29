@@ -27,7 +27,7 @@ if ($Uninstall) {
     Stop-Finan
     Remove-Item -Recurse -Force $startMenu, $desktop -ErrorAction SilentlyContinue
     if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
-    Write-Host 'finan_rich removido. Seus dados continuam na pasta de dados (veja o README) e voltam se você instalar de novo.'
+    Write-Host 'finan_rich removido. Seus dados continuam na pasta de dados (veja docs/GUIA-DE-USO.md) e voltam se você instalar de novo.'
     return
 }
 
