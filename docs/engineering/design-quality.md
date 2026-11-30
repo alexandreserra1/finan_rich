@@ -20,6 +20,13 @@ legenda do cartão e capturas nas quatro larguras e dois temas. Os demais E2E ve
 o app por dentro. A prova MCP abre a landing real, captura DOM, rede e console e verifica
 overflow; ela não substitui todos esses fluxos.
 
+O hero da landing tem enfeites (entrada em sequência, a planilha de fundo que acende perto do
+mouse, a cena em camadas, a faixa azul que corre). Regras: o texto existe e aparece sem eles; com
+"menos movimento" nada se anima; no toque a grade fica parada; nenhum texto fica direto sobre a
+foto, e o selo "mais vida fora da planilha" leva fundo próprio, com contraste de pelo menos 4,5
+para 1. O `site.test.mjs` mede o contraste do selo em todas as larguras e temas e confere os três
+modos do hero (mouse, menos movimento, toque).
+
 Ainda não há baselines de pixels aprovados por uma pessoa. Não gere e aprove um snapshot
 na mesma tarefa para afirmar ausência de regressão. Primeiro entregue capturas para
 aprovação; só então adote comparação de pixels com ambiente, fontes e tolerância fixos.
