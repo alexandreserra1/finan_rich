@@ -83,6 +83,37 @@ const checkLandingVisual = async (browser) => {
         ok(await page.getAttribute("html", "data-theme") === colorScheme, `${width}px: tema ${colorScheme} aplicado`);
         ok(await page.locator(".lp-democopy .lp-fine").innerText() === "Demonstração com dados fictícios. Nenhuma conta conectada.",
           `${width}px/${colorScheme}: a demonstração identifica os dados fictícios`);
+        // O selo da foto ("MAIS VIDA FORA DA PLANILHA.") era texto branco direto sobre a poltrona amarela:
+        // não dava para ler. Ele precisa de fundo próprio e opaco (não depende da foto), com contraste
+        // de pelo menos 4,5 para 1, letra de 11 px ou mais, e inteiro dentro da foto.
+        const tag = await page.evaluate(() => {
+          const label = document.querySelector(".lp-photo > span");
+          const photo = document.querySelector(".lp-photo").getBoundingClientRect();
+          const parse = (value) => { const c = value.match(/[\d.]+/g).map(Number); return [c[0], c[1], c[2], c.length > 3 ? c[3] : 1]; };
+          const over = (front, back) => front.slice(0, 3).map((channel, i) => channel * front[3] + back[i] * (1 - front[3]));
+          const layers = [];
+          for (let node = label; node; node = node.parentElement) {
+            const bg = parse(getComputedStyle(node).backgroundColor);
+            if (bg[3] > 0) layers.push(bg);
+            if (bg[3] === 1) break;
+          }
+          let base = (layers.pop() ?? [255, 255, 255, 1]).slice(0, 3);
+          while (layers.length) base = over(layers.pop(), base);
+          const luminance = (rgb) => rgb.map((channel) => { const v = channel / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+            .reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+          const style = getComputedStyle(label);
+          const [a, b] = [luminance(parse(style.color).slice(0, 3)), luminance(base)];
+          const rect = label.getBoundingClientRect();
+          return {
+            own: parse(style.backgroundColor)[3] === 1,
+            ratio: Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 10) / 10,
+            size: parseFloat(style.fontSize),
+            inside: rect.left >= photo.left - 1 && rect.right <= photo.right + 1 && rect.top >= photo.top - 1 && rect.bottom <= photo.bottom + 1,
+            text: label.textContent.trim(),
+          };
+        });
+        ok(tag.text === "MAIS VIDA FORA DA PLANILHA." && tag.own && tag.ratio >= 4.5 && tag.size >= 11 && tag.inside,
+          `${width}px/${colorScheme}: o selo da foto tem fundo próprio, contraste mínimo de 4.5, letra de 11px ou mais e cabe na foto (${JSON.stringify(tag)})`);
         if (width <= 600) {
           const mobile = await page.evaluate(() => {
             const convo = document.querySelector(".lp-convo");
@@ -263,6 +294,116 @@ const checkLandingVisual = async (browser) => {
   }
 };
 
+// Hero da landing: a planilha do fundo acende perto do mouse, uma célula acompanha a grade e a cena se mexe em
+// camadas. Só com mouse e sem "menos movimento": no toque nada disso liga, e o texto aparece inteiro em todos.
+const checkHeroMotion = async (browser) => {
+  const HERO = [".lp-eyebrow", ".lp-hero h1", ".lp-herocopy > p", ".lp-cta", ".lp-micro", ".lp-photo", ".lp-convo", ".lp-goalfloat", ".lp-sticker"];
+  const opacities = (page) => page.evaluate((selectors) => selectors.map((selector) => [selector, Number(getComputedStyle(document.querySelector(selector)).opacity)]), HERO);
+  // A entrada termina sozinha (o anel do botão pulsa 3 vezes depois, por mais tempo, e fica de fora).
+  const entranceDone = (page) => page.waitForFunction(() => document.getAnimations()
+    .filter((a) => a.effect?.target?.closest?.(".lp-hero") && a.effect.getComputedTiming().iterations !== Infinity && a.animationName !== "lp-pulse")
+    .every((a) => a.playState === "finished"), undefined, { timeout: 15000 });
+  // As transições do hero (célula, brilho da grade, cena) terminaram; o que corre para sempre e o anel do botão ficam de fora.
+  const settled = (page) => page.waitForFunction(() => document.querySelector(".lp-hero").getAnimations({ subtree: true })
+    .filter((a) => a.effect.getComputedTiming().iterations !== Infinity && a.animationName !== "lp-pulse")
+    .every((a) => a.playState === "finished"), undefined, { timeout: 5000 });
+  const open = async (options) => {
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    const errors = [];
+    watchErrors(page, errors);
+    await page.goto(`${SITE}/`);
+    await page.waitForSelector(".landing .lp-hero .lp-sheet");
+    await page.evaluate(() => document.fonts.ready);
+    return { context, page, errors };
+  };
+
+  // 1) Mouse e movimento normal.
+  {
+    const { context, page, errors } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+    await entranceDone(page);
+    const shown = await opacities(page);
+    ok(shown.every(([, opacity]) => opacity === 1), `hero: depois da entrada tudo está visível (${JSON.stringify(shown.filter(([, o]) => o !== 1))})`);
+    ok(await page.evaluate(() => document.querySelector(".lp-hero h1").innerText.replace(/\s+/g, " ").trim()) === "Seu dinheiro merece uma boa conversa.",
+      "hero: o título continua lendo \"Seu dinheiro merece uma boa conversa.\"");
+    ok(await page.evaluate(() => document.querySelectorAll(".lp-track > div").length === 2 && document.querySelector(".lp-ribbon").getAttribute("aria-hidden") === "true"
+      && document.getAnimations().some((a) => a.animationName === "lp-marquee")), "faixa azul: corre, repetida duas vezes para o laço não ter emenda, escondida dos leitores de tela");
+
+    const box = await page.locator(".lp-hero").boundingBox();
+    const target = { x: Math.round(box.x + box.width * 0.56), y: Math.round(box.y + box.height * 0.34) };
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.mouse.move(target.x, target.y, { steps: 8 });
+    await page.waitForFunction(() => document.querySelector(".lp-hero").hasAttribute("data-hover"));
+    await settled(page);
+    const live = await page.evaluate((point) => {
+      const sheet = document.querySelector(".lp-sheet");
+      const cell = document.querySelector(".lp-cell").getBoundingClientRect();
+      const grid = sheet.getBoundingClientRect();
+      const style = getComputedStyle(sheet);
+      const [cw, ch] = [parseFloat(style.getPropertyValue("--cw")), parseFloat(style.getPropertyValue("--ch"))];
+      const scene = document.querySelector(".lp-scene");
+      return {
+        contains: cell.left <= point.x && point.x < cell.right && cell.top <= point.y && point.y < cell.bottom,
+        snapped: Math.abs(((cell.left - grid.left) / cw) % 1) < 0.01 && Math.abs(((cell.top - grid.top) / ch) % 1) < 0.01,
+        size: [Math.round(cell.width), Math.round(cell.height), cw, ch],
+        visible: Number(getComputedStyle(document.querySelector(".lp-cell")).opacity),
+        glow: Number(getComputedStyle(sheet, "::before").opacity),
+        px: Number(getComputedStyle(scene).getPropertyValue("--px")),
+        photoMoved: getComputedStyle(document.querySelector(".lp-photo")).translate !== "none",
+      };
+    }, target);
+    ok(live.contains && live.snapped && live.size[0] === live.size[2] && live.size[1] === live.size[3] && live.visible === 1 && live.glow === 1,
+      `hero: a célula da planilha acompanha o mouse, encaixada na grade, e a grade acende (${JSON.stringify(live)})`);
+    ok(live.px > 0 && live.photoMoved, `hero: a cena se mexe em camadas conforme o mouse (--px ${live.px})`);
+
+    await page.mouse.move(box.x + box.width / 2, 10, { steps: 4 }); // volta para o menu, fora do hero
+    await page.waitForFunction(() => !document.querySelector(".lp-hero").hasAttribute("data-hover"));
+    await settled(page);
+    const left = await page.evaluate(() => ({ px: getComputedStyle(document.querySelector(".lp-scene")).getPropertyValue("--px"), cell: Number(getComputedStyle(document.querySelector(".lp-cell")).opacity) }));
+    ok(left.px === "" && left.cell === 0, `hero: ao sair do hero a cena volta e a célula some (${JSON.stringify(left)})`);
+    ok(errors.length === 0, `hero com mouse: sem erros de JavaScript ${JSON.stringify(errors)}`);
+    await context.close();
+  }
+
+  // 2) "Menos movimento": nenhuma animação, nenhum efeito do mouse, texto inteiro desde o começo.
+  {
+    const { context, page, errors } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.(".lp-hero, .lp-ribbon")).map((a) => a.animationName || a.transitionProperty));
+    const shown = await opacities(page);
+    ok(moving.length === 0 && shown.every(([, opacity]) => opacity === 1), `menos movimento: nada se anima e tudo aparece de cara (${JSON.stringify(moving)})`);
+    const box = await page.locator(".lp-hero").boundingBox();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: 6 });
+    await page.waitForTimeout(300);
+    const calm = await page.evaluate(() => ({
+      hover: document.querySelector(".lp-hero").hasAttribute("data-hover"),
+      px: getComputedStyle(document.querySelector(".lp-scene")).getPropertyValue("--px"),
+      cell: Number(getComputedStyle(document.querySelector(".lp-cell")).opacity),
+      groups: [...document.querySelectorAll(".lp-track > div")].map((group) => getComputedStyle(group).display),
+    }));
+    ok(!calm.hover && calm.px === "" && calm.cell === 0 && calm.groups[1] === "none", `menos movimento: o mouse não liga os efeitos e a faixa fica parada (${JSON.stringify(calm)})`);
+    ok(errors.length === 0, `hero com menos movimento: sem erros de JavaScript ${JSON.stringify(errors)}`);
+    await context.close();
+  }
+
+  // 3) Celular (toque): a grade fica parada e nada responde ao ponteiro, mas o texto aparece inteiro.
+  {
+    const { context, page, errors } = await open({ ...devices["Pixel 7"], reducedMotion: "no-preference" });
+    await entranceDone(page);
+    const shown = await opacities(page);
+    ok(shown.every(([, opacity]) => opacity === 1), `celular: depois da entrada tudo está visível (${JSON.stringify(shown.filter(([, o]) => o !== 1))})`);
+    await page.touchscreen.tap(200, 300);
+    await page.waitForTimeout(200);
+    const touch = await page.evaluate(() => ({
+      hover: document.querySelector(".lp-hero").hasAttribute("data-hover"),
+      grid: getComputedStyle(document.querySelector(".lp-sheet"), "::after").backgroundImage !== "none",
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }));
+    ok(!touch.hover && touch.grid && !touch.overflow, `celular: grade parada ao fundo, sem efeito de mouse e sem rolagem para os lados (${JSON.stringify(touch)})`);
+    ok(errors.length === 0, `hero no celular: sem erros de JavaScript ${JSON.stringify(errors)}`);
+    await context.close();
+  }
+};
+
 const server = spawn(BIN, [], { env: { ...process.env, PORT: String(PORT), GROQ_API_KEY: "teste", FINAN_PROXY_UPSTREAM: "http://127.0.0.1:9" }, stdio: "ignore" });
 for (let i = 0; i < 100; i++) {
   try { if ((await fetch(`${SITE}/healthz`)).ok) break; } catch {}
@@ -352,6 +493,7 @@ try {
 
   ok(errors.length === 0, `sem erros de JavaScript ${JSON.stringify(errors)}`);
   await checkLandingVisual(browser);
+  await checkHeroMotion(browser);
 } catch (err) {
   ok(false, err.message);
 } finally {

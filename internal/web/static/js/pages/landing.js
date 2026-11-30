@@ -43,6 +43,10 @@ const DEMOS = {
     <p class="lp-insight">Seu dinheiro conta uma história. Você gastou <strong>62% da renda</strong> neste exemplo. O restante pode ganhar um plano.</p>`,
 };
 
+// A faixa azul: um grupo de frases. A página o põe duas vezes seguidas e a faixa corre metade do caminho,
+// então o fim de um grupo emenda no começo do outro sem pulo.
+const RIBBON = html`<div><span>Seu dinheiro. Suas regras.</span><span>${richMark}</span><span>Menos perrengue, mais planos.</span><span>${richMark}</span><span>A vida acontece fora da planilha.</span><span>${richMark}</span></div>`;
+
 // "Grátis de verdade": o que a Rich faz e o que é comum em apps de finanças.
 const COMPARE = [
   ["Onde ficam seus dados", "No seu aparelho e no seu Google Drive", "Em geral, no servidor da empresa"],
@@ -75,23 +79,24 @@ export function render() {
 
     <div class="lp-main">
       <section class="lp-hero">
+        <div class="lp-sheet" aria-hidden="true"><i class="lp-cell"></i></div>
         <div class="lp-herocopy">
-          <p class="lp-eyebrow"><span class="lp-dot"></span>A vida é mais que pagar boletos</p>
-          <h1>Seu dinheiro<br>merece uma<br><em>boa <span class="lp-underline">conversa.</span></em></h1>
-          <p>Menos “pra onde foi meu salário?”.<br>Mais controle, planos e dinheiro pra viver.<br>Vem mudar essa relação com a Rich.</p>
-          <a class="lp-pill blue lp-cta" href="${LOGIN}">Bora cuidar da minha grana ${ARROW}</a>
-          <div class="lp-micro"><span class="lp-faces" aria-hidden="true">${TEAM.map((t) => html`<img src="${IMG}time/${t.id}-mini.webp" alt="" width="32" height="32">`)}</span>
+          <p class="lp-eyebrow" style="--i: 0"><span class="lp-dot"></span>A vida é mais que pagar boletos</p>
+          <h1><span class="lp-line"><span style="--i: 1">Seu dinheiro</span></span><span class="lp-line"><span style="--i: 2">merece uma</span></span><span class="lp-line"><span style="--i: 3"><em>boa <span class="lp-underline">conversa.</span></em></span></span></h1>
+          <p style="--i: 4">Menos “pra onde foi meu salário?”.<br>Mais controle, planos e dinheiro pra viver.<br>Vem mudar essa relação com a Rich.</p>
+          <a class="lp-pill blue lp-cta" style="--i: 5" href="${LOGIN}">Bora cuidar da minha grana ${ARROW}</a>
+          <div class="lp-micro" style="--i: 6"><span class="lp-faces" aria-hidden="true">${TEAM.map((t) => html`<img src="${IMG}time/${t.id}-mini.webp" alt="" width="32" height="32">`)}</span>
             <span>Sem julgamento. Sem economês. Do seu jeito.</span></div>
         </div>
         <div class="lp-scene">
-          <div class="lp-photo"><img src="${IMG}rich-hero.webp" width="1122" height="1402" alt="Personagem da campanha Rich sorrindo, sentada em uma poltrona amarela" fetchpriority="high"><span>MAIS VIDA FORA DA PLANILHA.</span></div>
+          <div class="lp-photo"><img src="${IMG}rich-hero.webp" width="1122" height="1402" alt="Personagem da campanha Rich sorrindo, sentada em uma poltrona amarela" fetchpriority="high"><span><i aria-hidden="true">${richMark}</i>MAIS VIDA FORA DA PLANILHA.</span></div>
           <span class="lp-sticker" aria-hidden="true">a vida<br><em>cabe aqui.</em> ${richMark}</span>
           <div class="lp-convo"><img src="${IMG}time/lia-mini.webp" alt="" width="46" height="46"><div><small>LIA · HÁBITOS & ORÇAMENTO</small><p>Sua grana precisa de um plano.<br><b>Você, de um respiro.</b></p></div><span aria-hidden="true">${richMark}</span></div>
           <div class="lp-goalfloat"><span>UM PLANO DE CADA VEZ ${diagonalArrow}</span><b>Próxima parada: férias.</b><span class="lp-progress"><i></i></span><small>R$ 3.600 de R$ 5.000 · exemplo</small></div>
         </div>
       </section>
 
-      <div class="lp-ribbon" aria-hidden="true"><div><span>Seu dinheiro. Suas regras.</span><span>${richMark}</span><span>Menos perrengue, mais planos.</span><span>${richMark}</span><span>A vida acontece fora da planilha.</span><span>${richMark}</span></div></div>
+      <div class="lp-ribbon" aria-hidden="true"><div class="lp-track">${RIBBON}${RIBBON}</div></div>
 
       <section class="lp-band lp-paper" id="recursos"><div class="lp-section">
         <p class="lp-label">Paz financeira tem outro jeito</p>
@@ -248,4 +253,49 @@ export function bind(root) {
   });
 
   tilt(root.querySelector("[data-tilt]")); // o cartão acompanha o mouse
+  heroMotion(root);
+}
+
+// Hero: a planilha do fundo acende perto do mouse, uma célula acompanha a grade (como numa planilha de
+// verdade) e as camadas da cena se mexem de leve. Só com mouse e sem "menos movimento": no toque e no
+// celular a grade fica parada. O CSS cuida do visual; aqui só entram a posição do mouse e a célula.
+function heroMotion(root) {
+  const hero = root.querySelector(".lp-hero");
+  const sheet = hero?.querySelector(".lp-sheet");
+  const scene = hero?.querySelector(".lp-scene");
+  if (!sheet || !scene || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  let point = null;
+  let frame = 0;
+  const clamp = (value) => Math.max(-1, Math.min(1, value));
+  const draw = () => {
+    frame = 0;
+    const box = hero.getBoundingClientRect();
+    const over = point !== null && point.y >= box.top && point.y <= box.bottom;
+    hero.toggleAttribute("data-hover", over);
+    if (!over) {
+      scene.style.removeProperty("--px");
+      scene.style.removeProperty("--py");
+      return; // a célula e o brilho ficam onde estavam, escondidos, e voltam daí
+    }
+    const grid = sheet.getBoundingClientRect();
+    const size = getComputedStyle(sheet);
+    const cw = parseFloat(size.getPropertyValue("--cw"));
+    const ch = parseFloat(size.getPropertyValue("--ch"));
+    const x = point.x - grid.left;
+    const y = point.y - grid.top;
+    sheet.style.setProperty("--mx", `${x}px`);
+    sheet.style.setProperty("--my", `${y}px`);
+    sheet.style.setProperty("--cx", `${Math.floor(x / cw) * cw}px`);
+    sheet.style.setProperty("--cy", `${Math.floor(y / ch) * ch}px`);
+    scene.style.setProperty("--px", clamp((point.x - (box.left + box.width / 2)) / (box.width / 2)).toFixed(3));
+    scene.style.setProperty("--py", clamp((point.y - (box.top + box.height / 2)) / (box.height / 2)).toFixed(3));
+  };
+  const queue = (next) => {
+    point = next;
+    frame ||= requestAnimationFrame(draw);
+  };
+  root.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "touch") queue({ x: event.clientX, y: event.clientY });
+  });
+  root.addEventListener("pointerleave", () => queue(null));
 }
