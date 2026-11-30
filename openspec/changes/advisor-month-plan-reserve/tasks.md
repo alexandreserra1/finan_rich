@@ -1,0 +1,12 @@
+## Implementação
+- [x] Escrever os testes de domínio e de retrato antes da regra (falhavam pelo comportamento).
+- [x] `PlanMonth` recebe a reserva inicial e reparte a sobra; `StarterReserve` soma as metas de emergência.
+- [x] A reserva inicial só se mede com mês fechado (`ClosedTotals` cai para o mês corrente na conta nova e subestimaria).
+- [x] O retrato diz a ordem do mês, avisa o que o app não enxerga e explica o investimento planejado.
+- [x] Atualizar `docs/ARCHITECTURE.md`.
+- [x] Conferir com o modelo local já instalado, nos três perfis, antes e depois.
+- [x] `make test` e `node scripts/engineering.mjs check affected` passam; 13 mutações da regra nova, todas pegas pelos testes.
+
+## Depois do merge
+- [ ] Codex: o texto do retrato mudou; gerar e revisar o corpus de novo (`training_allowed` segue falso).
+- [ ] Pessoa: mostrar o plano do mês numa tela (cartão no Início ou nas Dívidas)? Não bloqueia.

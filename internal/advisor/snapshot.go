@@ -16,7 +16,12 @@ func BuildFacts(l domain.Ledger, today time.Time) Facts {
 	sum := finance.Summarize(m, l)
 	debts := finance.PlanDebts(l.ActiveDebts())
 	insights := finance.Insights(l, today)
-	plan := finance.PlanMonth(sum, debts, finance.PendingRecurringExpenses(l, m), insights.RemainingVariableCents)
+	goals := finance.Goals(l, today)
+	closed := finance.ClosedTotals(l, m, 6) // o mês pela metade distorce a média
+	// A reserva inicial (1 mês de gastos) só se mede com mês fechado: ClosedTotals cai para o mês
+	// corrente na conta nova, e a metade do mês subestima os gastos.
+	starter := finance.StarterReserve(finance.PlanEmergencyFund(finance.RecentTotals(l, m.Prev(), 5), 0), goals)
+	plan := finance.PlanMonth(sum, debts, finance.PendingRecurringExpenses(l, m), insights.RemainingVariableCents, starter)
 	var recent []finance.Totals
 	all := finance.RecentTotals(l, m, 6)
 	for _, t := range all {
@@ -30,9 +35,9 @@ func BuildFacts(l domain.Ledger, today time.Time) Facts {
 	}
 	return Facts{
 		Today: today, Month: sum, Recent: recent, Debts: debts, Plan: plan,
-		Emergency: finance.PlanEmergencyFund(finance.ClosedTotals(l, m, 6), plan.PendingMinCents), // o mês pela metade distorce a média
+		Emergency: finance.PlanEmergencyFund(closed, plan.PendingMinCents),
 		Notes:     notes,
-		Goals:     finance.Goals(l, today),
+		Goals:     goals,
 		Recurring: l.ActiveRecurring(),
 		Merchants: finance.TopMerchants(l, today, maxMerchants),
 		Alerts:    finance.Alerts(l, today),
@@ -323,9 +328,13 @@ func writeMonthPlan(b *strings.Builder, p finance.MonthPlan, noIncome bool) {
 		fmt.Fprintf(b, "- Sobra livre depois dos fixos e das parcelas mínimas: %s - %s - %s = %s\n",
 			brl(p.SurplusCents), brl(p.PendingFixedCents), brl(p.PendingMinCents), brl(p.FreeCents))
 	}
+	if p.FreeCents > 0 && p.Target != nil {
+		writeMoneyOrder(b, p)
+	}
 	switch {
 	case p.FreeCents <= 0:
 		fmt.Fprintf(b, "- Não sobra dinheiro extra após os compromissos: diferença de %s. Confira o orçamento antes de assumir outro pagamento\n", brl(-p.FreeCents))
+	case p.Target != nil && p.ExtraCents == 0: // toda a sobra foi para a reserva inicial: a ordem já foi dita acima
 	case p.Target != nil && p.TargetPayable:
 		fmt.Fprintf(b, "- Orçamento máximo para a prioridade %s: %s. Na simulação genérica, pagamento estimado de até %s por mês; estimativa de %s, com %s de juros no total\n",
 			p.Target.Name, brl(p.TargetBudgetCents), brl(p.TargetPaymentCents), finance.Meses(p.TargetMonths), brl(p.TargetInterest))
@@ -333,6 +342,40 @@ func writeMonthPlan(b *strings.Builder, p finance.MonthPlan, noIncome bool) {
 	case p.Target != nil:
 		fmt.Fprintf(b, "- Com o orçamento estimado para %s (%s por mês), não foi encontrada quitação dentro das hipóteses e limites da simulação. Confira o contrato e as opções de renegociação\n",
 			p.Target.Name, brl(p.TargetPaymentCents))
+	}
+}
+
+// writeMoneyOrder diz o que vem antes do extra na dívida de maior juros: dívida de juros muito altos
+// (rotativo, cheque especial) primeiro; para as outras, a reserva inicial de 1 mês de gastos; investir
+// só depois. É a ordem de prioridades que o Consultor ensina (knowledge.go).
+func writeMoneyOrder(b *strings.Builder, p finance.MonthPlan) {
+	brl := money.Format
+	missing := p.StarterMissingCents()
+	switch {
+	case p.StarterCents == 0: // sem meses fechados para medir 1 mês de gastos
+	case missing == 0:
+		fmt.Fprintf(b, "- Reserva inicial (1 mês de gastos, %s): já formada pelas metas de reserva\n", brl(p.StarterCents))
+	case p.TargetFirst:
+		fmt.Fprintf(b, "- A dívida %s cobra %s ao mês: juros muito altos, como o rotativo e o cheque especial. Ela vem antes da reserva inicial (1 mês de gastos, %s; guardado nas metas de reserva: %s). Depois de quitá-la, junte a reserva inicial, só então complete a reserva e invista\n",
+			p.Target.Name, RatePct(p.Target.MonthlyRateBP), brl(p.StarterCents), brl(p.StarterSavedCents))
+	default:
+		fmt.Fprintf(b, "- Reserva inicial (1 mês de gastos): meta %s; guardado nas metas de reserva: %s; faltam %s. Ela vem antes do extra na dívida %s, que cobra %s ao mês (abaixo dos juros muito altos do rotativo e do cheque especial)\n",
+			brl(p.StarterCents), brl(p.StarterSavedCents), brl(missing), p.Target.Name, RatePct(p.Target.MonthlyRateBP))
+		if p.StarterSavedCents == 0 {
+			b.WriteString("- O app só enxerga a reserva registrada nas metas: se a pessoa já tem dinheiro guardado fora do app, vale perguntar e sugerir registrar na meta Reserva de emergência\n")
+		}
+		if p.ExtraCents == 0 {
+			fmt.Fprintf(b, "- Ordem deste mês: toda a sobra (%s) vai para a reserva inicial; a dívida segue só no pagamento mínimo\n", brl(p.ReserveStepCents))
+		} else {
+			fmt.Fprintf(b, "- Ordem deste mês: %s para a reserva inicial e %s de extra para a dívida %s\n", brl(p.ReserveStepCents), brl(p.ExtraCents), p.Target.Name)
+		}
+	}
+	if p.InvestRemainingCents > 0 { // a sobra ainda tem o que a divisão do salário reservava para investir: o "quanto posso gastar" já o separa
+		use := "quitar a dívida"
+		if p.ReserveStepCents > 0 {
+			use = "a reserva inicial e para quitar a dívida"
+		}
+		fmt.Fprintf(b, "- Até %s desta sobra era o que a divisão do salário reservava para investir. Com dívida, esse dinheiro serve primeiro para %s; investir vem depois\n", brl(min(p.InvestRemainingCents, p.FreeCents)), use)
 	}
 }
 

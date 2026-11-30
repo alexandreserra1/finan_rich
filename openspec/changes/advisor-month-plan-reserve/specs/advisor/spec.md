@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Plano mensal segue a ordem do dinheiro
+O consultor SHALL mandar a sobra do mês primeiro para a dívida de juros muito altos e, para as
+demais, SHALL separar a reserva inicial de 1 mês de gastos antes do extra na dívida de maior
+juros, sem reservar investimento antes de dívida.
+
+#### Scenario: Dívida menos cara e nenhuma reserva
+- **WHEN** a dívida de maior juros cobra menos de 7% ao mês, faltam 280000 centavos para 1 mês de gastos e a sobra do mês é 380000 centavos
+- **THEN** 280000 centavos vão para a reserva inicial e 100000 de extra para a dívida
+- **AND** o retrato diz essa ordem e avisa que o app só enxerga a reserva registrada nas metas
+
+#### Scenario: Dívida de juros muito altos
+- **WHEN** a dívida de maior juros cobra 7% ao mês ou mais
+- **THEN** toda a sobra segue para ela, como antes
+- **AND** o retrato diz que a reserva inicial vem depois de quitá-la
+
+#### Scenario: Sobra menor que o que falta da reserva
+- **WHEN** a sobra do mês é menor que o que falta da reserva inicial
+- **THEN** toda a sobra vai para a reserva e a dívida segue só no pagamento mínimo
+- **AND** o retrato não traz simulação de quitação com extra zero
+
+#### Scenario: Reserva formada ou sem base para medir
+- **WHEN** as metas de emergência já guardam 1 mês de gastos, ou não há meses fechados para medir os gastos
+- **THEN** o plano é o mesmo de antes e o retrato não manda formar a reserva
+
+#### Scenario: Investimento planejado dentro da sobra
+- **WHEN** a divisão do salário ainda reserva valor para investir e há dívida
+- **THEN** o retrato informa quanto da sobra era esse valor
+- **AND** diz que, com dívida, ele serve primeiro à reserva inicial e à dívida, e que investir vem depois
+
+#### Scenario: Metas que não são a reserva de emergência
+- **WHEN** existem metas como "Reserva do carro" ou "Viagem"
+- **THEN** elas não contam como reserva inicial
