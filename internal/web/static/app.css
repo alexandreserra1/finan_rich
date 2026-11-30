@@ -1890,6 +1890,8 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
 .home-flow { display: grid; overflow: hidden; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .home-flow .metric { border: 0; border-radius: 0; box-shadow: none; padding: 20px 24px; gap: 8px; }
 .home-flow .metric + .metric { border-top: 1px solid var(--border); }
+/* O overflow: hidden do bloco corta o anel de foco padrão (que fica por fora do cartão): aqui o anel vai por dentro. */
+.home-flow .metric:focus-visible { outline-offset: -6px; border-radius: 10px; }
 .home-money .metric strong { font-size: clamp(20px, 3vw, 30px); white-space: normal; overflow-wrap: anywhere; }
 .home-money .primary strong { font-size: clamp(32px, 4vw, 48px); }
 .home-money .metric small { font-size: 12px; }

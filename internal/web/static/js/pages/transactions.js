@@ -60,7 +60,7 @@ function filters(params, month, cats) {
     <label class="field">Valor máximo <input name="max" inputmode="decimal" value="${value("max")}" placeholder="Sem limite" autocomplete="off"></label>
     <label class="check"><input type="checkbox" name="todos" value="1" ${params.get("todos") ? "checked" : ""}> Todo histórico</label>
     <a class="btn secondary" href="/lancamentos?mes=${month}">Limpar</a>
-    <button type="submit" class="sr-only">Buscar</button>
+    <button type="submit" class="sr-only" tabindex="-1">Buscar</button>
   </form>`;
 }
 

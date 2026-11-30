@@ -26,9 +26,15 @@ escuro, em 1100 e 390 pixels, e confere: contraste de todo texto visível (4,5 p
 texto grande; sobre degradê linear vale o ponto mais claro), inclusive o texto de exemplo dos
 campos; estados ARIA (`aria-checked`, `aria-pressed`, `aria-expanded`, `aria-selected`) nunca
 vazios, porque o `html` do app apaga o `false` e "" vale como "sem estado"; nome para botões,
-links e campos; nenhuma rolagem para o lado. Não cobre foco visível, tamanho da área de toque,
-leitor de tela de verdade, nem a landing e o site (esses têm o `site.test.mjs`). Texto sobre foto ou
-sobre degradê que não seja linear fica fora da medição e aparece na contagem de cada tela.
+links e campos; nenhuma rolagem para o lado. No computador, e só no Chromium (no Safari o Tab não
+para em links e botões sem um ajuste do usuário), ele também anda pela tela com Tab: cada parada
+precisa ter tamanho visível (um botão só para leitor de tela, com 1 px, deixaria o teclado parado
+num lugar invisível) e o foco precisa aparecer. Onde não há o anel padrão, ou um elemento em volta
+com `overflow` pode cortá-lo (o bloco "Entradas e Saídas" do Painel cortava), ele compara os
+pixels com e sem foco e exige uma mudança que se veja (40 pixels ou mais, com diferença de cor
+de 30 ou mais em 765). Não cobre tamanho da área de toque, leitor de tela de verdade, nem a
+landing e o site (esses têm o `site.test.mjs`). Texto sobre foto ou sobre degradê que não seja
+linear fica fora da medição e aparece na contagem de cada tela.
 
 O hero da landing tem enfeites (entrada em sequência, a planilha de fundo que acende perto do
 mouse, a cena em camadas, a faixa azul que corre). Regras: o texto existe e aparece sem eles; com
