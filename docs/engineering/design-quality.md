@@ -36,7 +36,9 @@ de 30 ou mais em 765). Quando uma sincronização traz dados, o app refaz a tela
 (isso derrubou o CI em 30/11/2026, na busca de Lançamentos, com a mensagem "não aparece nada
 quando o foco chega…" seguida de "o teclado perdeu o lugar…"): a caminhada percebe que o controle
 em foco saiu do documento, recarrega a rota e recomeça, até 3 vezes, e a linha do teste diz
-"recomeçou Nx". Se a tela continuar sendo refeita nas 3, isso é problema do app e é relatado. Um
+"recomeçou Nx". Antes de andar, ela espera a sincronização de abertura da tela terminar (é a que
+mais refaz a tela, e caía justo na primeira parada de Lançamentos em máquina lenta), para o
+recomeço ser exceção. Se a tela continuar sendo refeita nas 3, isso é problema do app e é relatado. Um
 autoteste força o redesenho no meio da caminhada de Lançamentos e exige exatamente 1 recomeço.
 Não cobre tamanho da área de toque nem leitor de tela de verdade. Texto sobre foto ou sobre
 degradê que não seja linear fica fora da medição e aparece na contagem de cada tela.

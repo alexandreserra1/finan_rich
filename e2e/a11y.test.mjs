@@ -78,6 +78,11 @@ const visibleChange = (scratch, before, after) => scratch.evaluate(async ([a, b]
 // Devolve redrawn: true se a tela foi refeita no meio (o controle em foco saiu do documento): aí a
 // comparação não vale e a caminhada tem de recomeçar.
 async function walkOnce(page, scratch) {
+  // A sincronização que o app faz ao abrir a tela pode trazer dados e refazê-la logo em seguida: espera
+  // ela terminar (e a tela se refazer) antes de andar, para o recomeço ser exceção e não rotina.
+  await page.evaluate(() => window.finanSync?.());
+  await ready(page);
+  await page.waitForTimeout(300);
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
   const problems = [];
   const seen = new Set();
