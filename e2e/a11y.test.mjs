@@ -38,8 +38,9 @@ for (let i = 0; i < 100; i++) {
   await new Promise((r) => setTimeout(r, 100));
 }
 
-// audit roda dentro da página e devolve o que está fora do padrão.
-function audit() {
+// audit roda dentro da página e devolve o que está fora do padrão (mode "focus": descreve o
+// controle que está com o foco, para o `walk`).
+function audit(mode) {
   // O navegador devolve cor em formatos diferentes (rgb, color(srgb 0.9 …)): um canvas de 1 pixel
   // converte qualquer um para rgb de 0 a 255, com o alfa à parte.
   const canvas = document.createElement("canvas");
@@ -139,6 +140,34 @@ function audit() {
     return style.display !== "none" && style.visibility === "visible" && box.width > 1 && box.height > 1 && !el.closest("[hidden]") && opacity(el) >= 0.05;
   };
 
+  // Modo "foco": descreve o controle que acabou de receber o foco pelo teclado.
+  if (mode === "focus") {
+    const el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return null;
+    const box = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const width = parseFloat(style.outlineWidth);
+    const ring = el.matches(":focus-visible") && style.outlineStyle !== "none" && width > 0;
+    // Até onde o anel chega para fora do controle (anel com deslocamento negativo fica por dentro).
+    const offset = parseFloat(style.outlineOffset) || 0;
+    const reach = ring && offset >= 0 ? width + offset : 0;
+    // Um elemento em volta com overflow cortando pode esconder o anel.
+    let clipped = false;
+    if (reach > 0) {
+      for (let n = el.parentElement; n && n !== document.body && !clipped; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+        const r = n.getBoundingClientRect();
+        clipped = box.left - reach < r.left + parseFloat(cs.borderLeftWidth) || box.top - reach < r.top + parseFloat(cs.borderTopWidth)
+          || box.right + reach > r.right - parseFloat(cs.borderRightWidth) || box.bottom + reach > r.bottom - parseFloat(cs.borderBottomWidth);
+      }
+    }
+    return {
+      where: where(el), text: (el.getAttribute("aria-label") || el.textContent || el.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 28),
+      tiny: box.width <= 2 || box.height <= 2, candidate: !ring || clipped, x: box.left, y: box.top, w: box.width, h: box.height,
+    };
+  }
+
   const contrast = [];
   let measured = 0;
   let unmeasured = 0;
@@ -219,6 +248,61 @@ async function check(page, state, size, theme) {
   return {
     pass: problems.length === 0,
     line: `${state} · ${size} · tema ${theme}: ${r.measured} textos medidos${r.unmeasured ? ` (${r.unmeasured} sobre imagem, fora da medição)` : ""}${problems.length ? ", " + problems.length + " problema(s)" : ""}`,
+    details: [...new Set(problems)].slice(0, 6),
+  };
+}
+
+// visibleChange conta os pixels que mudaram de um jeito que se vê (soma da diferença dos três
+// canais de 30 ou mais, num total de 765): ruído de antisserrilhado e de setinha animada, com
+// diferença de 3, não conta. A decodificação roda numa página em branco, sem a política de
+// segurança do app, que barraria a imagem.
+const visibleChange = (scratch, before, after) => scratch.evaluate(async ([a, b]) => {
+  const load = (b64) => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = "data:image/png;base64," + b64; });
+  const read = (img) => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); return g.getImageData(0, 0, img.width, img.height).data; };
+  const [x, y] = (await Promise.all([load(a), load(b)])).map(read);
+  let changed = 0;
+  for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]) >= 30) changed++;
+  return changed;
+}, [before.toString("base64"), after.toString("base64")]);
+
+// walk anda pela tela com Tab e confere cada parada: o controle precisa ter tamanho visível (um
+// botão só para leitor de tela, com 1 px, deixaria o teclado parado num lugar invisível) e o foco
+// precisa aparecer. Quando não há o anel padrão, ou um elemento em volta (overflow) pode cortá-lo,
+// compara os pixels em volta do controle com e sem foco: se quase nada muda, não há indicador.
+async function walk(page, route, size, theme) {
+  await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+  const scratch = await page.context().newPage();
+  const problems = [];
+  const seen = new Set();
+  const keyOf = (s) => `${s.where}|${s.text}|${Math.round(s.y)}`;
+  for (let i = 0; i < 90; i++) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(audit, "focus");
+    if (!stop || seen.has(keyOf(stop))) break; // sem foco, ou o Tab deu a volta na página
+    seen.add(keyOf(stop));
+    if (stop.tiny) { problems.push(`o teclado para num controle invisível: ${stop.where} «${stop.text}»`); continue; }
+    if (!stop.candidate) continue;
+    const pad = 14; // folga para pegar o anel por fora do controle
+    const left = Math.max(0, stop.x - pad), top = Math.max(0, stop.y - pad);
+    const size_ = page.viewportSize();
+    const clip = { x: left, y: top, width: Math.min(stop.w + 2 * pad, size_.width - left), height: Math.min(stop.h + 2 * pad, size_.height - top) };
+    if (clip.width < 2 || clip.height < 2) continue;
+    await page.waitForTimeout(260); // as transições de borda e sombra são de 150 ms
+    const focused = await page.screenshot({ clip });
+    await page.evaluate(() => document.activeElement.blur());
+    await page.waitForTimeout(260);
+    const plain = await page.screenshot({ clip });
+    if (await visibleChange(scratch, focused, plain) < 40) problems.push(`não aparece nada quando o foco chega em ${stop.where} «${stop.text}»`);
+    // Volta o foco ao mesmo controle (Shift+Tab e Tab) e confere que o passeio não perdeu o lugar.
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const back = await page.evaluate(audit, "focus");
+    if (!back || keyOf(back) !== keyOf(stop)) { problems.push(`o teclado perdeu o lugar depois de ${stop.where} «${stop.text}»`); break; }
+  }
+  await scratch.close();
+  return {
+    pass: problems.length === 0,
+    line: `${route} · teclado · ${size} · tema ${theme}: ${seen.size} paradas${problems.length ? ", " + problems.length + " problema(s)" : ""}`,
     details: [...new Set(problems)].slice(0, 6),
   };
 }
@@ -321,6 +405,9 @@ try {
       await page.goto(B + route);
       await ready(page);
       out.push(await check(page, route, size, theme));
+      // Teclado: só no computador e só no Chromium. No Safari o Tab não para em links e botões sem
+      // um ajuste do usuário; o CSS do foco é o mesmo nos dois motores.
+      if (size === "computador" && process.env.BROWSER !== "webkit") out.push(await walk(page, route, size, theme));
       if (size !== "celular") continue;
       // Janelas de criar: abre cada uma que a tela oferece, mede e fecha com Esc.
       const actions = await page.$$eval('[data-action^="new-"], [data-action="edit-split"]', (els) => [...new Set(els.filter((e) => e.offsetParent).map((e) => e.dataset.action))]);
