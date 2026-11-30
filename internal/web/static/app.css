@@ -225,6 +225,8 @@ main {
 .limit-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .limit-list .bar span { --c: var(--primary); }
 .tip.info { background: var(--lilac); color: var(--primary-hi); }
+/* O aviso lilás é claro nos dois temas, então o código dentro dele também (no tema escuro ficava azul-escuro sobre cinza-escuro). */
+.tip.info code { background: rgb(255 255 255 / .6); border-color: rgb(26 45 184 / .25); color: var(--primary-hi); }
 .tip.ins-compare { margin: 0 0 18px; }
 
 /* Gráficos (js/charts.js, Chart.js): a tela põe a legenda e a dica em HTML. */
