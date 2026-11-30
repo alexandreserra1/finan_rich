@@ -77,6 +77,8 @@ as regras em Go não mudaram.
   quatro arquiteturas. Pela estimativa, o APK passa de uns 8 MB para uns 16 MB. O limite do CI
   subiu de 12 MB para 18 MB: ainda é um app pequeno, e as outras saídas (tirar a arquitetura
   x86, um APK por arquitetura) ou não bastavam ou mudariam a publicação e o F-Droid.
+  Atualização de 30/11/2026: o limite subiu para 19 MiB, porque a main já estava a 2 KB dos 18
+  (veja `docs/DISTRIBUICAO.md`).
 - **iOS:** o SQLCipher conta como criptografia para a regra de exportação da Apple. É preciso
   ver o `ITSAppUsesNonExemptEncryption` antes da App Store.
 - **Testes:**
