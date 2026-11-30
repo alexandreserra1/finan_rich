@@ -89,6 +89,7 @@ Google e Drive simulados e dados fictícios.
 | `e2e/simple.test.mjs` | Mesma matriz de larguras e temas nas telas internas, mantendo testes de teclado e movimento reduzido. |
 | `e2e/app.test.mjs` | Espera pelo saldo principal do novo resumo após concluir o primeiro uso. |
 | `e2e/session.test.mjs`, `e2e/google.test.mjs` | Regressões de concorrência, falha de configuração e recuperação do Drive. |
+| `e2e/a11y.test.mjs` | Contraste, estados ARIA, nomes e rolagem lateral em todas as telas do computador, nos dois temas e tamanhos (veja `docs/engineering/design-quality.md`). |
 | `e2e/performance.mjs` | Observadores nativos de LCP, CLS por janela e Event Timing para uma interação específica. |
 
 Nenhuma dependência de execução foi adicionada. Taste foi usado também para captura

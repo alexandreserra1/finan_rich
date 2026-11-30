@@ -80,7 +80,7 @@ function chatTop(me) {
 function teamColumn(me) {
   return html`<aside class="panel specialists">
     <div class="team-pick" role="group" aria-label="Com quem do time falar">
-      ${team.map((a) => html`<button type="button" class="team-member" data-agent="${a.id}" aria-pressed="${a.id === me.id}">${face(a, 42)}<span><strong>${a.name}</strong><small>${a.role}</small></span></button>`)}
+      ${team.map((a) => html`<button type="button" class="team-member" data-agent="${a.id}" aria-pressed="${a.id === me.id ? "true" : "false"}">${face(a, 42)}<span><strong>${a.name}</strong><small>${a.role}</small></span></button>`)}
     </div>
     <p class="faint tiny team-note">Personagens virtuais com retratos gerados por IA. As contas são do app; a IA explica e aconselha.</p>
   </aside>`;
