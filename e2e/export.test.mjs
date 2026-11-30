@@ -87,6 +87,37 @@ try {
   // Exportar: planilha, PDF e CSV.
   await page.goto(`${B}/exportar`);
   await page.waitForSelector("form[data-form=export]");
+
+  // O aviso lilás do backup é claro nos dois temas: o ".json" dentro dele precisa ter contraste
+  // com o fundo do próprio aviso (num tema escuro ele ficava azul-escuro sobre cinza-escuro).
+  for (const colorScheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme });
+    await page.reload();
+    await page.waitForSelector("#backup .tip.info code");
+    const chip = await page.evaluate(() => {
+      const code = document.querySelector("#backup .tip.info code");
+      const parse = (value) => { const c = value.match(/[\d.]+/g).map(Number); return [c[0], c[1], c[2], c.length > 3 ? c[3] : 1]; };
+      const over = (front, back) => front.slice(0, 3).map((channel, i) => channel * front[3] + back[i] * (1 - front[3]));
+      const layers = [];
+      for (let node = code; node; node = node.parentElement) {
+        const bg = parse(getComputedStyle(node).backgroundColor);
+        if (bg[3] > 0) layers.push(bg);
+        if (bg[3] === 1) break;
+      }
+      let base = (layers.pop() ?? [255, 255, 255, 1]).slice(0, 3);
+      while (layers.length) base = over(layers.pop(), base);
+      const luminance = (rgb) => rgb.map((channel) => { const v = channel / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+        .reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+      const [a, b] = [luminance(parse(getComputedStyle(code).color).slice(0, 3)), luminance(base)];
+      return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), theme: document.documentElement.dataset.theme };
+    });
+    ok(chip.theme === (colorScheme === "dark" ? "dark" : "light") && chip.ratio >= 4.5,
+      `o .json do aviso do backup é legível no tema ${colorScheme === "dark" ? "escuro" : "claro"} (contraste ${chip.ratio.toFixed(1)}:1, mínimo 4.5)`);
+  }
+  await page.emulateMedia({ colorScheme: null });
+  await page.reload();
+  await page.waitForSelector("form[data-form=export]");
+
   const xlsx = await download(page, "[data-format=xlsx]");
   ok(xlsx.name.endsWith(".xlsx") && xlsx.bytes.subarray(0, 2).toString() === "PK", `planilha do Excel (${xlsx.name}, ${xlsx.bytes.length} bytes)`);
   const pdf = await download(page, "[data-format=pdf]");
