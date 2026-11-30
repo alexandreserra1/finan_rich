@@ -32,9 +32,18 @@ precisa ter tamanho visível (um botão só para leitor de tela, com 1 px, deixa
 num lugar invisível) e o foco precisa aparecer. Onde não há o anel padrão, ou um elemento em volta
 com `overflow` pode cortá-lo (o bloco "Entradas e Saídas" do Painel cortava), ele compara os
 pixels com e sem foco e exige uma mudança que se veja (40 pixels ou mais, com diferença de cor
-de 30 ou mais em 765). Não cobre tamanho da área de toque, leitor de tela de verdade, nem a
-landing e o site (esses têm o `site.test.mjs`). Texto sobre foto ou sobre degradê que não seja
-linear fica fora da medição e aparece na contagem de cada tela.
+de 30 ou mais em 765). Não cobre tamanho da área de toque nem leitor de tela de verdade. Texto
+sobre foto ou sobre degradê que não seja linear fica fora da medição e aparece na contagem de cada
+tela.
+
+A medição de contraste, ARIA, nomes e rolagem mora em `e2e/a11y-audit.mjs`, e o `site.test.mjs` a
+aplica também à landing, em seis larguras e nos dois temas. Detalhes que evitam falso alarme: o
+fundo de cada texto é calculado em cinco pontos da parte que aparece, contando só quem cobre aquele
+ponto (o mês embaixo de uma barra do gráfico não está sobre a barra), o fundo de quem rola vale
+para o que passa pela janela dele, e texto que entra e sai pelas pontas da faixa azul só conta na
+parte visível. Os `<details>` fechados são abertos durante a medição e fechados de volta, para o
+texto de dentro (o calendário das dívidas, a lista de bancos) também ser conferido. Texto apagado
+com `opacity` quase sempre reprova: use uma cor própria que passe em 4,5 para 1.
 
 O hero da landing tem enfeites (entrada em sequência, a planilha de fundo que acende perto do
 mouse, a cena em camadas, a faixa azul que corre). Regras: o texto existe e aparece sem eles; com
