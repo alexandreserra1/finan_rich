@@ -97,8 +97,8 @@ export function render({ ledger, params }) {
   const vsRef = v.variableCents - refDay;
   const refText = mode === "media" ? "a média de 3 meses" : "o mês passado";
   const toggle = html`<div class="segmented" role="radiogroup" aria-label="Comparar com">
-    <button type="button" role="radio" data-compare="passado" aria-checked="${mode === "passado"}">Mês passado</button>
-    <button type="button" role="radio" data-compare="media" aria-checked="${mode === "media"}">Média 3 meses</button>
+    <button type="button" role="radio" data-compare="passado" aria-checked="${mode === "passado" ? "true" : "false"}">Mês passado</button>
+    <button type="button" role="radio" data-compare="media" aria-checked="${mode === "media" ? "true" : "false"}">Média 3 meses</button>
   </div>`;
   const month = finance.dashboard(ledger, today().slice(0, 7));
   const cats = Object.fromEntries(ledger.categories.map((c) => [c.id, c]));

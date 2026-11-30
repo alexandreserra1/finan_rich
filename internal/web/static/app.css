@@ -317,7 +317,8 @@ textarea { min-height: 0; line-height: 1.45; }
 input:hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-input)); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 textarea { padding: 10px 12px; }
-input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+/* O texto de exemplo também precisa de 4,5:1 (com 80% da cor ficava em 3,7:1 no tema claro). O Firefox o apaga com opacity .54 se não for 1. */
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 select { appearance: none; -webkit-appearance: none; padding-right: 2.2rem; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }

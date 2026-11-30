@@ -20,6 +20,16 @@ legenda do cartão e capturas nas quatro larguras e dois temas. Os demais E2E ve
 o app por dentro. A prova MCP abre a landing real, captura DOM, rede e console e verifica
 overflow; ela não substitui todos esses fluxos.
 
+O `a11y.test.mjs` passa por todas as telas do programa do computador (instalação vazia e com
+dados de teste, com as janelas de criar abertas e uma conversa no Consultor), nos temas claro e
+escuro, em 1100 e 390 pixels, e confere: contraste de todo texto visível (4,5 para 1; 3 para 1 no
+texto grande; sobre degradê linear vale o ponto mais claro), inclusive o texto de exemplo dos
+campos; estados ARIA (`aria-checked`, `aria-pressed`, `aria-expanded`, `aria-selected`) nunca
+vazios, porque o `html` do app apaga o `false` e "" vale como "sem estado"; nome para botões,
+links e campos; nenhuma rolagem para o lado. Não cobre foco visível, tamanho da área de toque,
+leitor de tela de verdade, nem a landing e o site (esses têm o `site.test.mjs`). Texto sobre foto ou
+sobre degradê que não seja linear fica fora da medição e aparece na contagem de cada tela.
+
 O hero da landing tem enfeites (entrada em sequência, a planilha de fundo que acende perto do
 mouse, a cena em camadas, a faixa azul que corre). Regras: o texto existe e aparece sem eles; com
 "menos movimento" nada se anima; no toque a grade fica parada; nenhum texto fica direto sobre a
