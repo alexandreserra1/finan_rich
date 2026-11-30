@@ -31,8 +31,11 @@ Código: `site/baixar.html` (a página), `site/download.go` (rotas `/baixar/andr
 ### Ligar o Cloudflare Pages (uma vez, grátis, sem cartão)
 
 O plano grátis do Pages não pede cartão, não tem limite de tráfego e aceita arquivos de até
-25 MB. O CI barra o APK a partir de 18 MB (18 × 1024 × 1024 bytes). O da v1.11.0 tem
-18.802.755 bytes, só uns 70 KB abaixo do limite. Fica separado da Vercel: um pico de
+25 MB. O CI barra o APK a partir de 19 MiB (19 × 1024 × 1024 bytes). O limite era 18 MiB e
+subiu em 30/11/2026, quando a main já estava a 2 KB dele (18.430 KB; o da v1.11.0 tem
+18.802.755 bytes). Entre o novo limite e o teto do Pages restam uns 6 MB, e o app ainda
+carrega uns 14 KB comprimidos de código que só o site usa (a landing): a próxima subida deve
+vir depois de uma dieta do APK, não antes. Fica separado da Vercel: um pico de
 downloads não gasta a cota do site nem da IA grátis. O R2 da Cloudflare pede cartão e a
 Vercel divide 100 GB por mês entre todos os projetos (ADR-003).
 

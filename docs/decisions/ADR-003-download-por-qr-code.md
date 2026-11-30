@@ -78,6 +78,8 @@ Pesquisa (07/11/2026):
   navegador (vira ícone na tela inicial) e a conta limitada a 20 aparelhos para testes.
   Pagar os US$ 25 resolve, se a regra de não gastar mudar.
 - **Limite de 25 MB por arquivo no Pages:** o APK tem uns 16 MB e o CI barra acima de 18 MB.
-  Se o app crescer além disso, a saída é o R2 (com cartão).
+  Se o app crescer além disso, a saída é o R2 (com cartão). Atualização de 30/11/2026: o APK
+  chegou a uns 18 MB e o CI passou a barrar acima de 19 MiB; a próxima folga deve vir de uma
+  dieta do APK, para o teto dos 25 MB ficar longe.
 - **iPhone:** sem app (a App Store custa US$ 99 por ano); a página leva ao site no Safari.
 - **Programa do computador:** continua no GitHub Releases, Homebrew, Scoop e winget, como antes.
