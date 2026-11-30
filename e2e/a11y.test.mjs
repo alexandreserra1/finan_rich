@@ -71,17 +71,20 @@ const visibleChange = (scratch, before, after) => scratch.evaluate(async ([a, b]
   return changed;
 }, [before.toString("base64"), after.toString("base64")]);
 
-// walk anda pela tela com Tab e confere cada parada: o controle precisa ter tamanho visível (um
+// walkOnce anda pela tela com Tab e confere cada parada: o controle precisa ter tamanho visível (um
 // botão só para leitor de tela, com 1 px, deixaria o teclado parado num lugar invisível) e o foco
 // precisa aparecer. Quando não há o anel padrão, ou um elemento em volta (overflow) pode cortá-lo,
 // compara os pixels em volta do controle com e sem foco: se quase nada muda, não há indicador.
-async function walk(page, route, size, theme) {
+// Devolve redrawn: true se a tela foi refeita no meio (o controle em foco saiu do documento): aí a
+// comparação não vale e a caminhada tem de recomeçar.
+async function walkOnce(page, scratch) {
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
-  const scratch = await page.context().newPage();
   const problems = [];
   const seen = new Set();
   const keyOf = (s) => `${s.where}|${s.text}|${Math.round(s.y)}`;
+  const gone = () => page.evaluate(() => window.__a11yFocused !== undefined && !window.__a11yFocused.isConnected);
   for (let i = 0; i < 90; i++) {
+    if (await gone()) return { redrawn: true };
     await page.keyboard.press("Tab");
     const stop = await page.evaluate(audit, "focus");
     if (!stop || seen.has(keyOf(stop))) break; // sem foco, ou o Tab deu a volta na página
@@ -98,17 +101,49 @@ async function walk(page, route, size, theme) {
     await page.evaluate(() => document.activeElement.blur());
     await page.waitForTimeout(260);
     const plain = await page.screenshot({ clip });
+    if (await gone()) return { redrawn: true }; // a tela foi refeita enquanto se media: as imagens não valem
     if (await visibleChange(scratch, focused, plain) < 40) problems.push(`não aparece nada quando o foco chega em ${stop.where} «${stop.text}»`);
     // Volta o foco ao mesmo controle (Shift+Tab e Tab) e confere que o passeio não perdeu o lugar.
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     const back = await page.evaluate(audit, "focus");
-    if (!back || keyOf(back) !== keyOf(stop)) { problems.push(`o teclado perdeu o lugar depois de ${stop.where} «${stop.text}»`); break; }
+    if (!back || keyOf(back) !== keyOf(stop)) {
+      if (await gone()) return { redrawn: true };
+      problems.push(`o teclado perdeu o lugar depois de ${stop.where} «${stop.text}»`);
+      break;
+    }
   }
-  await scratch.close();
+  return { redrawn: false, problems, stops: seen.size };
+}
+
+// walk roda a caminhada de teclado de uma rota. Quando uma sincronização traz dados, o app refaz a tela
+// e o foco se perde (derrubou o CI em 30/11/2026, na busca de Lançamentos): a caminhada recarrega a rota
+// e recomeça, até 3 vezes. Se a tela continuar sendo refeita, isso é um problema do app e é relatado.
+// options.redrawAfterMs só existe para testar isto: o app recebe "a sincronização trouxe dados".
+async function walk(page, route, size, theme, options = {}) {
+  const scratch = await page.context().newPage();
+  const attemptsMax = 3;
+  let result;
+  let attempts = 0;
+  try {
+    while (attempts < attemptsMax) {
+      attempts++;
+      if (options.redrawAfterMs && attempts === 1) {
+        await page.evaluate((ms) => setTimeout(() => window.dispatchEvent(new CustomEvent("finan-sync", { detail: { status: "ok", lastSync: new Date(), pending: 0, dataChanged: true } })), ms), options.redrawAfterMs);
+      }
+      result = await walkOnce(page, scratch);
+      if (!result.redrawn) break;
+      await page.goto(B + route);
+      await ready(page);
+    }
+  } finally {
+    await scratch.close();
+  }
+  const problems = result.redrawn ? [`a tela foi refeita no meio da caminhada nas ${attemptsMax} tentativas`] : result.problems;
   return {
     pass: problems.length === 0,
-    line: `${route} · teclado · ${size} · tema ${theme}: ${seen.size} paradas${problems.length ? ", " + problems.length + " problema(s)" : ""}`,
+    attempts,
+    line: `${route} · teclado · ${size} · tema ${theme}: ${result.stops ?? 0} paradas${attempts > 1 ? ` (a tela foi refeita no meio; recomeçou ${attempts - 1}x)` : ""}${problems.length ? ", " + problems.length + " problema(s)" : ""}`,
     details: [...new Set(problems)].slice(0, 6),
   };
 }
@@ -225,6 +260,14 @@ try {
         await page.keyboard.press("Escape");
         await page.locator(".modal-panel:visible").first().waitFor({ state: "hidden", timeout: 5000 });
       }
+    }
+    // O teste do teste: uma sincronização que traz dados refaz a tela no meio da caminhada e o foco se
+    // perde (foi o que derrubou o CI em 30/11/2026). A caminhada precisa recomeçar a rota sozinha.
+    if (size === "computador" && theme === "claro" && process.env.BROWSER !== "webkit") {
+      await page.goto(`${B}/lancamentos`);
+      await ready(page);
+      const redrawn = await walk(page, "/lancamentos", size, theme, { redrawAfterMs: 1500 });
+      out.push({ pass: redrawn.pass && redrawn.attempts === 2, line: `a caminhada recomeça quando a tela é redesenhada no meio: ${redrawn.line}`, details: redrawn.details });
     }
     // Conversa: uma pergunta ao Consultor (sem IA configurada, responde o modo sem IA).
     await page.goto(`${B}/chat`);

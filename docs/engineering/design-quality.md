@@ -32,9 +32,14 @@ precisa ter tamanho visível (um botão só para leitor de tela, com 1 px, deixa
 num lugar invisível) e o foco precisa aparecer. Onde não há o anel padrão, ou um elemento em volta
 com `overflow` pode cortá-lo (o bloco "Entradas e Saídas" do Painel cortava), ele compara os
 pixels com e sem foco e exige uma mudança que se veja (40 pixels ou mais, com diferença de cor
-de 30 ou mais em 765). Não cobre tamanho da área de toque nem leitor de tela de verdade. Texto
-sobre foto ou sobre degradê que não seja linear fica fora da medição e aparece na contagem de cada
-tela.
+de 30 ou mais em 765). Quando uma sincronização traz dados, o app refaz a tela e o foco se perde
+(isso derrubou o CI em 30/11/2026, na busca de Lançamentos, com a mensagem "não aparece nada
+quando o foco chega…" seguida de "o teclado perdeu o lugar…"): a caminhada percebe que o controle
+em foco saiu do documento, recarrega a rota e recomeça, até 3 vezes, e a linha do teste diz
+"recomeçou Nx". Se a tela continuar sendo refeita nas 3, isso é problema do app e é relatado. Um
+autoteste força o redesenho no meio da caminhada de Lançamentos e exige exatamente 1 recomeço.
+Não cobre tamanho da área de toque nem leitor de tela de verdade. Texto sobre foto ou sobre
+degradê que não seja linear fica fora da medição e aparece na contagem de cada tela.
 
 A medição de contraste, ARIA, nomes e rolagem mora em `e2e/a11y-audit.mjs`, e o `site.test.mjs` a
 aplica também à landing, em seis larguras e nos dois temas. Detalhes que evitam falso alarme: o
