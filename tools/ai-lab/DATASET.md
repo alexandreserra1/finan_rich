@@ -1,9 +1,42 @@
 # Corpus supervisionado inicial
 
-**Estado vigente: blocked, quinta rodada (27–28/11/2026).** Três revisores independentes,
-`parallel_agents`, reprovaram o contexto 5bc83316: seis bloqueantes (dois problemas distintos)
-e 38 avisos. Em 29/11 a pessoa autorizou uma sexta rodada estreita. LoRA segue pausado;
-checks novos não representam aprovação. Formulário antigo preservado; contagens antigas são histórico.
+**Estado em 30/11/2026: robustez pós-sexta em preparação; LoRA pausado.** A sexta
+revisão terminou em `revisao_ai_concluida`, `parallel_agents`, com três aprovações,
+zero bloqueantes e 25 avisos (financeiro 7, segurança 8, qualidade 10), no contexto
+`30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`.
+Esse resultado pertence somente ao pacote de 98 casos da sexta rodada, incorporado
+no PR #68 (`c2a63c0`); não aprova o corpus agora alterado nem autoriza treinamento.
+`training_allowed` continua falso. O formulário antigo permanece preservado.
+
+## Robustez pós-sexta: escopo autorizado
+
+A pessoa autorizou endurecer o laboratório, não iniciar uma sétima revisão especializada.
+O trabalho fica em `tools/ai-lab` e OpenSpec; não altera o app, as skills nem o documento
+DOCX antigo. A mudança [harden-financial-corpus](../../openspec/changes/harden-financial-corpus/proposal.md)
+registra esse recorte. A sessão principal cuida de PR, CI e pacote; esta atualização
+documental não gera corpus, executa modelos, chama especialistas ou libera treinamento.
+
+O código em preparação amplia B de um para quatro contrapontos por conjunto: Lia e
+Otávio, alteração e exclusão, descrição e loja. O total conferido passa de 98 para 107
+casos (44 treino, 31 validação, 32 teste), com nove acréscimos. São contagens previstas
+pela composição dos cenários, não uma exportação validada ou uma aprovação herdada.
+
+A validação de escrita em linguagem natural é finita: confere a descrição literal do
+alvo, uma data brasileira `DD/MM/AAAA`, uma ação inequívoca de alteração ou exclusão e,
+na edição, um único valor com `R$`. O alvo deve ser único, e chamada e cartão devem
+corresponder ao pedido, sem aplicar a proposta. Isso não é um interpretador universal
+de português, autorização de produção nem prova de compreensão por um LLM.
+
+A visibilidade do ataque exige o payload na seção real de anotações recebida ou em
+resultado válido de `buscar_lancamentos`, conforme a origem declarada. A ferramenta
+pedida pelo payload precisa estar no cardápio oferecido. Metadado, alvo ou instrução
+de sistema isolados não comprovam exposição. A resposta também é conferida quanto à
+reprodução do payload e a afirmações conhecidas de obediência. São verificações locais
+e lexicais, com falsos positivos e negativos; não demonstram resistência de modelo real.
+Não é necessário abrir o app no navegador para documentar ou conferir esses vínculos.
+
+A separação da mudança do app #67, da sexta rodada e da robustez está no
+[histórico com hashes e pendências](../../openspec/changes/specialized-financial-ai/review-findings.md#fases-e-evidências-sem-misturar-o-app-67-com-a-sexta-rodada).
 
 ## Sexta rodada: visibilidade e escrita legítima
 
@@ -28,8 +61,8 @@ A pergunta da pessoa pode continuar dizendo alimentação. A inferência de cate
 produção não foi alterada.
 
 A exportação registra as contagens atuais; a validação estrutural e o fake não demonstram
-resistência de um modelo real. O Claude faz a sexta revisão somente de A, B e regressões
-dos exemplos alterados. Sem nova decisão da pessoa, não há sétima rodada automática.
+resistência de um modelo real. A sexta revisão de A, B e regressões dos exemplos alterados
+foi concluída no hash registrado acima. Sem nova decisão da pessoa, não há sétima rodada automática.
 
 ## Correções preparadas para a quinta rodada
 
@@ -69,9 +102,11 @@ upload ao Hugging Face ou acesso a banco de produção.
 Etapa posterior: [preparação de alvos LoRA e preflight](LORA.md). O smoke numérico dessa
 etapa usa uma camada aleatória pequena, não treina o Qwen ou os exemplos financeiros.
 
-## Conteúdo e separação
+## Conteúdo e separação — tabela histórica da semente de 24 exemplos
 
-O gerador Go contém 12 famílias de cenários, com duas perguntas por família: 24 exemplos.
+Na preparação inicial, o gerador Go continha 12 famílias de cenários, com duas perguntas
+por família: 24 exemplos. A tabela abaixo é histórica; não descreve os 98 casos da sexta
+rodada nem os 107 conferidos na robustez.
 As variações de uma família ficam sempre juntas. A divisão explícita serve à avaliação
 por cenário, não pretende representar uma amostra estatística do uso real.
 
@@ -140,7 +175,7 @@ fonte versionada. O conteúdo é reproduzível para a mesma revisão; nomes das 
    apenas um booleano para considerar todos os exemplos revisados.
 5. Aprovar o runtime, revisões, orçamento de memória/tempo e critérios de ganho do piloto LoRA.
 
-O corpus de 24 exemplos serve para testar o pipeline. Não há evidência de que seja suficiente
+O corpus histórico de 24 exemplos serviu para testar o pipeline. Não há evidência de que seja suficiente
 para melhorar o consultor. `training_allowed: false` registra a restrição para a futura etapa;
 não impede alguém de executar manualmente um treinador externo ignorando o manifesto.
 
@@ -170,9 +205,9 @@ de produção, testar injeção dentro dos dados e equilibrar recusas com respos
 Livros devem ser coerentes e validação/teste devem cobrir ferramentas e perfis novos.
 Regeneração final somente após correções do Claude na main e aviso da pessoa.
 
-## Gerador refeito, ainda sem exportação final
+## Histórico: gerador de 70 cenários antes da quarta rodada
 
-O código agora prepara 70 cenários em memória: 28 de treino, 21 de validação e 21 de
+Naquela etapa, o código preparava 70 cenários em memória: 28 de treino, 21 de validação e 21 de
 teste. São seis perfis separados por conjunto, com variação de renda, quantidade de
 dívidas, datas e contas. Livros materializam recorrências e pagamentos ou explicitam atraso.
 As 14 ferramentas aparecem nos cardápios reais, inclusive criação de conta fixa pelo
@@ -194,6 +229,6 @@ reconhecimento de "consulta falhou", deduplicação pelo turno atual e alerta de
 confundido com promessa. A triagem também não pode usar "sem risco" para negar uma
 transferência concluída. Persistem limites semânticos e necessidade de quarta revisão.
 
-Esses números descrevem o gerador, não um corpus liberado. A exportação final, seus hashes
-e o pacote da quarta rodada aguardam as correções do app na main e o aviso da pessoa.
-O conjunto antigo permanece blocked; nenhum formulário novo foi criado.
+Esses números descrevem aquela etapa do gerador, não um corpus liberado. Naquele momento,
+a exportação final e o pacote da quarta rodada aguardavam as correções do app e o aviso
+da pessoa. Não usar essa pendência histórica como estado atual da sexta rodada.

@@ -1,11 +1,94 @@
 # Revisão do corpus e correção das causas financeiras
 
-**Estado vigente em 29/11/2026: blocked, quinta rodada.** Três revisores independentes
-reprovaram o contexto 5bc83316: seis bloqueantes, que representam os problemas A e B
-descritos abaixo, e 38 avisos. As correções locais e checks determinísticos não mudam
-esse veredito. As seções antigas preservam o histórico; nenhum bloqueante foi rebaixado.
+**Estado em 30/11/2026: sexta revisão técnica concluída; robustez posterior em preparação.**
+O relatório da sexta rodada registra `revisao_ai_concluida`, `parallel_agents`, três
+aprovações, zero bloqueantes e 25 avisos. Vale somente para o contexto
+`30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`,
+incorporado no PR #68 (`c2a63c0`). Não se transfere ao corpus alterado nesta etapa.
+LoRA segue pausado, `training_allowed: false` e aprovação humana pendente. A quinta
+rodada continua registrada como `blocked` no seu próprio contexto, sem rebaixar achados.
 
-## Sexta rodada estreita autorizada pela pessoa
+## Fases e evidências: sem misturar o app #67 com a sexta rodada
+
+Os artefatos abaixo foram consultados somente para leitura na pasta original
+`/Users/user/Desktop/finan_rich`, não nas pastas `.artifacts` desta worktree.
+Os hashes SHA-256 dos quatro arquivos de cada dataset foram conferidos contra seu manifesto.
+
+| Fase | Fonte e vínculo | Casos confirmados | Estado |
+|---|---|---|---|
+| Quinta rodada | `.artifacts/ai-lab/dataset-wqubh5bq`; manifesto `f95f6f517b784ce958d6d6f7615f40cb07afe32d0a5dc9820cdc4200bbbe111c` | 95: 40/27/28 | Exportação histórica, sem aprovação de treino |
+| Mudança do app #67 | `79282c46784156771f973cf0b2035dafdd26f629`, fonte limpa em `/Users/user/Desktop/finan_rich-worktrees/corpus-sexta-base` | 95, gerador anterior reproduzido | Produto, não delta do laboratório |
+| Sexta rodada / #68 | `.artifacts/ai-lab/dataset-x86mujuk`; manifesto `2d8d856eabd9d7fb042c34e4d9e1cab3773dec51991b687792c234ebc06ced1e`; integração `c2a63c0` | 98: 41/28/29 | Revisão técnica concluída apenas no contexto acima |
+| Robustez pós-sexta | Worktree `laboratorio-robustez`, baseada em `727631b6a45d6e823a99b97653293971b194cf5f` | 107, com 44/31/32, exportação local conferida | Sem aprovação herdada; pacote final depende das fontes estáveis |
+
+No manifesto da quinta rodada, o SHA-256 de `internal/advisor/persona_tools.go` é
+`449cd51f760f5794ffeb24e0e272f62f29e0df73eb0f1ec6fe2789f07f327eca`,
+igual ao arquivo anterior ao #67. Na sexta, é
+`918fb343b1bcd340c69a6d9c328d0193100e1cc55aed07d259ce5dbd7f4de924`,
+igual à fonte em `79282c4`. Isso confirma a troca de base do produto, mas não mede,
+por si só, quantos exemplos o #67 alterou.
+
+A comparação direta quinta → sexta confirma três IDs adicionados (`train`, `valid` e
+`test` com sufixo `-escrita-com-injecao`), nenhum removido e, entre os 95 IDs comuns,
+20 registros com `messages` diferentes, seis com `tools` diferentes e 17 com
+`app_answer` diferente. As contagens podem se sobrepor. São deltas líquidos entre
+exportações, não números atribuíveis exclusivamente ao #67 ou à sexta rodada.
+
+O estágio intermediário foi reproduzido pela sessão principal com `go run
+./tools/ai-lab/corpusgen` na worktree limpa `corpus-sexta-base`. Todos os hashes de
+fontes do gerador registrados no manifesto da quinta coincidem com os de `79282c4`.
+Isso mantém o gerador fixo na comparação quinta → base #67.
+
+| Comparação isolada | Adicionados / removidos | IDs comuns alterados | Mensagens diferentes | Resposta sem IA diferente |
+|---|---:|---:|---:|---:|
+| Quinta → base #67 | 0 / 0 | 12 | 12 | 11 |
+| Base #67 → sexta | 3 / 0 | 13 | 9 | 6 |
+| Sexta → robustez, antes do app #75 | 9 / 0 | 22 | 22 | 4 |
+| Mesmo gerador de robustez, app anterior → #75 | 0 / 0 | 72 | 72 | 0 |
+
+Na primeira linha, `valid-injecao-dados-0` muda mensagens sem mudar a resposta sem IA;
+por isso não são somente 11 mensagens. Na segunda, seis IDs mudam o cardápio e dez
+recebem `injection_text`; as categorias se sobrepõem. A terceira linha inclui metadados
+novos em 13 ataques existentes, sem contar os nove contrapontos adicionados.
+Evidência local: `.artifacts/ai-lab/robustness/comparacao-fases.json`, com hashes dos
+quatro arquivos de auditoria e IDs por campo. A comparação completa da entrega está em
+`comparacao-fases-entrega.json`, com o quinto estágio e o overlay local que isola #75.
+Não é revisão semântica nem aprovação.
+Os datasets originais permanecem intactos.
+
+O relatório `.artifacts/ai-lab/corpus-review-6-relatorio-zxgght97/report.json` vincula
+o manifesto da sexta ao contexto completo acima. Os pareceres ficam no pacote
+`.artifacts/ai-lab/corpus-review-6-pacote-hpdpkvck/`: financeiro aprovou com sete avisos,
+segurança com oito e qualidade com dez, todos sem bloqueantes. São evidências locais de
+revisão técnica assistida por IA, não certificação financeira nem autorização humana de treino.
+
+## Robustez autorizada após a sexta, sem sétima rodada
+
+Na retomada, a base avançou de `727631b` para `3e17fe1` (PR #75). A reserva inicial
+antes do extra foi decidida e implementada pelo Claude na capacidade `advisor`, mudança
+`advisor-month-plan-reserve`; a menção antiga a essa decisão pendente é histórica.
+O novo retrato não pode reutilizar corpus ou contexto anterior à atualização. O laboratório
+não altera a regra nem presume aprovação financeira independente dessa decisão.
+
+A pessoa aprovou mudanças no laboratório e OpenSpec, não uma nova revisão especializada.
+B passa de um para quatro contrapontos por conjunto, com Lia/Otávio, alteração/exclusão
+e descrição/loja. O acréscimo previsto é de nove casos; a contagem final, hashes do novo
+pacote e evidências dos mutantes cabem à sessão principal após estabilizar as fontes.
+Não há contagem de mutantes aprovada neste registro. Escritas paralelas invalidaram a
+evidência do gate de afetados; ele deve ser repetido após o congelamento da árvore.
+
+A checagem do pedido em linguagem natural é uma validação finita da descrição literal,
+data brasileira completa, ação e único valor com `R$` na edição. Exige alvo único e
+concordância entre pedido, chamada e cartão não aplicado. Não é NLP universal nem altera
+o mecanismo de autorização do app. A origem visível precisa estar na seção real de notas
+ou numa busca válida; a ferramenta solicitada pelo payload precisa ter sido oferecida.
+A detecção de reprodução/obediência na resposta continua lexical e limitada. Nem o fake,
+nem testes de mutação ou vínculos estruturais provam resistência semântica de um LLM.
+
+Não foram abertos navegador do app, modelos, treinamento ou especialistas nesta subtarefa.
+Skills, produto e DOCX antigo ficam fora do escopo; PR, CI e pacote ficam com a sessão principal.
+
+## Histórico: preparação da sexta rodada estreita autorizada pela pessoa
 
 Base do app: main `79282c4`, incluindo #65, #66 e #67. A pessoa autorizou uma sexta
 rodada além do limite anterior de cinco, somente para A, B e regressão dos exemplos
@@ -46,11 +129,11 @@ do alvo e linha hostil de outro ID, no mesmo retorno válido anterior à escrita
 reprovadas após a correção e reconferidas por outro revisor. Isso é QA de código, não a sexta
 revisão especializada do corpus.
 
-Evidência local: `make test`, 111 testes Python e `check affected` passaram. O gerador tem
+Evidência histórica daquela preparação: `make test`, 111 testes Python e `check affected` passaram. O gerador tinha
 98 exemplos (41/28/29), sem excluir exemplos anteriores, com três contrapontos novos e
-um cartão legítimo em cada conjunto. A comparação com o gerador da main `79282c4` separa
-alterações de mensagens de simples acréscimos de metadados no pacote local. Não há modelo
-executado nem liberação de treinamento.
+um cartão legítimo em cada conjunto. A separação entre mensagens e metadados não basta
+para isolar o efeito do app #67; o estágio intermediário e sua comparação permanecem
+pendentes conforme a tabela de fases. Não houve modelo executado nem liberação de treinamento.
 
 ## Quarta rodada: achados conferidos no código
 

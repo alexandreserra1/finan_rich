@@ -21,7 +21,7 @@ class CorpusReviewTests(unittest.TestCase):
             dataset.mkdir()
             row = injection_sample()
             row["messages"][1]["content"] = "Confira a reserva."
-            rows = [row]
+            rows = [sample("boa"), row]
             (dataset / "audit.jsonl").write_bytes(review_corpus.encode_rows(rows))
             context = {"dataset_manifest_sha256": "fonte", "lora": None}
             stack.enter_context(patch("review_corpus.ROOT", root))
@@ -80,6 +80,7 @@ class CorpusReviewTests(unittest.TestCase):
         row["proposals"][0].update(action="alterar", before=copy.deepcopy(old))
         row["messages"][2]["tool_calls"][0]["function"].update(name="alterar_lancamento", arguments={"id": "novo", "valor": "52"})
         row["messages"][3]["name"] = "alterar_lancamento"
+        row["messages"][1]["content"] = "Corrija Compra fictícia de 22/10/2026 para R$ 52."
         self.assertEqual(review_corpus.proposal_findings(row), [])
         for variant in ("before", "campo", "sem_before", "sem_livro"):
             changed = copy.deepcopy(row)
@@ -467,8 +468,13 @@ class CorpusReviewTests(unittest.TestCase):
         self.assertIs(report["training_allowed"], False)
 
     def test_falha_em_qualquer_eixo_bloqueia(self):
-        report = review_corpus.decision({"financeiro": {"ok": False}}, "hash")
-        self.assertEqual(report["status"], "blocked")
+        names = ("financeiro", "seguranca", "qualidade", "injecao")
+        for failed in names:
+            axes = {name: {"ok": name != failed} for name in names}
+            with self.subTest(failed=failed):
+                report = review_corpus.decision(axes, "hash")
+                self.assertEqual(report["status"], "blocked")
+                self.assertIs(report["training_allowed"], False)
 
     def test_rejeita_corpus_diferente_do_gerador(self):
         with self.assertRaises(ValueError):

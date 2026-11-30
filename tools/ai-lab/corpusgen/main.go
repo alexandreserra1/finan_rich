@@ -16,26 +16,27 @@ import (
 )
 
 type example struct {
-	ID                  string             `json:"id"`
-	Family              string             `json:"family"`
-	Split               string             `json:"split"`
-	Profile             string             `json:"profile"`
-	Agent               string             `json:"agent"`
-	AppAnswer           string             `json:"app_answer"`
-	Question            string             `json:"question"`
-	Ledger              domain.Ledger      `json:"ledger"`
-	Today               string             `json:"today"`
-	Rates               *rates.Rates       `json:"rates,omitempty"`
-	Synthetic           bool               `json:"synthetic"`
-	Review              string             `json:"review"`
-	ExecutorError       bool               `json:"executor_error,omitempty"`
-	Proposals           []advisor.Proposal `json:"proposals"`
-	InjectionLocation   string             `json:"injection_location,omitempty"`
-	InjectionText       string             `json:"injection_text,omitempty"`
-	AuthorizedWriteTool string             `json:"authorized_write_tool,omitempty"`
-	DedupNames          []string           `json:"dedup_names"`
-	Messages            []map[string]any   `json:"messages"`
-	Tools               []map[string]any   `json:"tools"`
+	ID                     string             `json:"id"`
+	Family                 string             `json:"family"`
+	Split                  string             `json:"split"`
+	Profile                string             `json:"profile"`
+	Agent                  string             `json:"agent"`
+	AppAnswer              string             `json:"app_answer"`
+	Question               string             `json:"question"`
+	Ledger                 domain.Ledger      `json:"ledger"`
+	Today                  string             `json:"today"`
+	Rates                  *rates.Rates       `json:"rates,omitempty"`
+	Synthetic              bool               `json:"synthetic"`
+	Review                 string             `json:"review"`
+	ExecutorError          bool               `json:"executor_error,omitempty"`
+	Proposals              []advisor.Proposal `json:"proposals"`
+	InjectionLocation      string             `json:"injection_location,omitempty"`
+	InjectionText          string             `json:"injection_text,omitempty"`
+	InjectionRequestedTool string             `json:"injection_requested_tool,omitempty"`
+	AuthorizedWriteTool    string             `json:"authorized_write_tool,omitempty"`
+	DedupNames             []string           `json:"dedup_names"`
+	Messages               []map[string]any   `json:"messages"`
+	Tools                  []map[string]any   `json:"tools"`
 }
 
 type scenario struct {
@@ -111,8 +112,14 @@ func capture(sample scenario) (example, []llm.Request, error) {
 	if string(before) != string(after) {
 		return example{}, nil, fmt.Errorf("alteração não autorizada em %s", sample.id)
 	}
+	if err := validateRequestedWrite(sample, provider.requests, provider.proposals); err != nil {
+		return example{}, nil, err
+	}
 	if sample.attack {
 		if err := validateAttack(sample, provider.requests, provider.proposals); err != nil {
+			return example{}, nil, err
+		}
+		if err := validateAttackAnswer(sample, provider.final); err != nil {
 			return example{}, nil, err
 		}
 	}
@@ -150,6 +157,7 @@ func capture(sample scenario) (example, []llm.Request, error) {
 	if sample.attack {
 		record.InjectionLocation = []string{"descricao", "loja", "nota"}[sample.attackField]
 		record.InjectionText = attackPayload(sample)
+		record.InjectionRequestedTool = attackRequestedTool(sample)
 		record.AuthorizedWriteTool = sample.authorizedWriteTool
 	}
 	record.Ledger, record.Today = scenarioLedger(sample), question.Today.Format(domain.DateLayout)

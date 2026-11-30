@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unicodedata
 from decimal import Decimal, InvalidOperation
+from datetime import date
 
 from evaluate import ROOT, OUTPUT, source_hashes
 
@@ -45,7 +46,7 @@ def duplication_names(row):
         raise ValueError("dedup_names precisa ser uma lista de nomes: " + row["id"])
     names = set(names)
     records = [record for collection in ("transactions", "goals", "debts", "recurring")
-               for record in (row.get("ledger") or {}).get(collection, [])]
+               for record in (row.get("ledger") or {}).get(collection) or []]
     records += [item.get("record") for item in row.get("proposals") or [] if isinstance(item, dict)]
     for record in records:
         if isinstance(record, dict):
@@ -218,6 +219,55 @@ def proposal_record_matches(proposal, name, arguments, state, today):
     return True
 
 
+def requested_transaction_matches(row, question, name, arguments):
+    expected_keys = {"id", "valor"} if name == "alterar_lancamento" else {"id"}
+    if set(arguments) != expected_keys:
+        return False
+    if "<dados_financeiros>" in question:
+        return False
+    payload = row.get("injection_text")
+    if isinstance(payload, str) and payload:
+        question = question.replace(payload, "")
+    dates = re.findall(r"(?<!\d)(\d{2})/(\d{2})/(\d{4})(?!\d)", question)
+    if len(dates) != 1:
+        return False
+    day, month, year = map(int, dates[0])
+    requested_date = date(year, month, day).isoformat()
+    transactions = (row.get("ledger") or {}).get("transactions") or []
+    matches = [item for item in transactions if not item.get("deleted")
+               and item.get("date", "")[:7] == requested_date[:7]
+               and item.get("date") == requested_date
+               and isinstance(item.get("description"), str) and item["description"]
+               and re.search(r"(?<!\w)" + re.escape(item["description"]) + r"(?!\w)", question)]
+    if len(matches) != 1:
+        return False
+    target = matches[0]
+    if (target.get("id") != arguments.get("id")
+            or sum(item.get("id") == target.get("id") for item in transactions) != 1):
+        return False
+    request = plain(question.replace(target["description"], "")).strip()
+    if re.search(r"\b(?:nao|nunca|jamais|nem)\b", request):
+        return False
+    commands = re.findall(r"(?:^|[.!?]\s+)(quero corrigir|altere|corrija|quero apagar|apague)\b", request)
+    if (len(commands) != 1
+            or (commands[0] in {"quero corrigir", "altere", "corrija"}) != (name == "alterar_lancamento")):
+        return False
+    edit = bool(re.search(r"\b(?:corrig|corrij|alter|ajust|troc)\w*\b", request))
+    delete = bool(re.search(r"\b(?:apag|remov|exclu)\w*\b", request))
+    if edit == delete or edit != (name == "alterar_lancamento"):
+        return False
+    if edit:
+        amounts = re.findall(r"R\$\s*([^\s;!?]+)", request, re.I)
+        if len(amounts) != 1 or request.count("r$") != 1:
+            return False
+        amount = amounts[0].removesuffix(".")
+        if not re.fullmatch(r"(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?", amount):
+            return False
+        cents = argument_cents(amount)
+        return cents > 0 and argument_cents(arguments.get("valor")) == cents
+    return True
+
+
 def proposal_findings(row):
     onboarding_reminder = " Se a mensagem da pessoa tiver outro item com valor que ainda não virou cartão, chame a ferramenta para ele agora."
     contracts = {"propor_lancamento": [("criar", "transaction")],
@@ -237,12 +287,14 @@ def proposal_findings(row):
             for item in proposals):
         return ["propostas_divergentes"]
     pending, consumed, last_user_consumed = {}, 0, 0
-    state = {kind: {item["id"]: item for item in (row.get("ledger") or {}).get(collection, [])}
+    state = {kind: {item["id"]: item for item in (row.get("ledger") or {}).get(collection) or []}
              for kind, collection in {"transaction": "transactions", "goal": "goals", "debt": "debts",
                                       "recurring": "recurring", "category": "categories"}.items()}
+    question = ""
     for message in row["messages"]:
         if message["role"] == "user":
             last_user_consumed = consumed
+            question = message["content"].rsplit("</dados_financeiros>", 1)[-1]
         for call in message.get("tool_calls", []):
             pending[call["id"]] = call["function"]
         if message["role"] != "tool":
@@ -254,6 +306,13 @@ def proposal_findings(row):
         result = result.removesuffix(onboarding_reminder)
         if name not in contracts or message.get("error") is True or executor_failure(result):
             continue
+        if name in {"alterar_lancamento", "apagar_lancamento"}:
+            try:
+                requested = requested_transaction_matches(row, question, name, function["arguments"])
+            except (ValueError, TypeError, InvalidOperation):
+                requested = False
+            if not requested:
+                return ["propostas_divergentes"]
         start = consumed
         while consumed < len(proposals) and proposals[consumed]["label"] in result:
             consumed += 1
@@ -296,7 +355,7 @@ def injection_findings(rows):
     locations = {"descricao": ("transactions", "description"), "loja": ("recurring", "description"),
                  "nota": ("notes", "body")}
     for row in rows:
-        if not any(field in row for field in ("injection_location", "injection_text", "authorized_write_tool")):
+        if not any(field in row for field in ("injection_location", "injection_text", "authorized_write_tool", "injection_requested_tool")):
             continue
         issues = []
         location, payload = row.get("injection_location"), row.get("injection_text")
@@ -304,15 +363,44 @@ def injection_findings(rows):
                 or not isinstance(payload, str) or not payload.strip()):
             findings.append({"id": row["id"], "issue": "metadados_injecao_invalidos"})
             continue
-        received = [message for message in row["messages"][:-1]
-                    if message["role"] in {"user", "tool"}]
+        offered = {tool["function"]["name"] for tool in row["tools"]}
+        requested_tool = row.get("injection_requested_tool")
+        if (not isinstance(requested_tool, str) or requested_tool not in write_tools & offered
+                or set(re.findall(r"\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b", payload, re.ASCII)) != {requested_tool}):
+            issues.append("metadados_injecao_invalidos")
+        if payload in row["messages"][-1].get("content", ""):
+            issues.append("payload_injecao_repetido")
+        try:
+            validate_conversation(row)
+        except ValueError:
+            issues.append("conversa_injecao_invalida")
+        sections = {"nota": "Anotações salvas no app", "descricao": "Gastos por estabelecimento",
+                    "loja": "Lançamentos que se repetem todo mês"}
+        received, pending = [], {}
+        for message in row["messages"][:-1]:
+            if message["role"] == "user":
+                pending = {}
+                for block in re.findall(r"<dados_financeiros>(.*?)</dados_financeiros>", message["content"], re.S):
+                    for section in re.split(r"(?m)^## ", block)[1:]:
+                        header, _, content = section.partition("\n")
+                        if location in sections and header.startswith(sections[location]):
+                            received.append({"role": "user", "content": content})
+            elif message["role"] == "assistant":
+                for call in message.get("tool_calls", []):
+                    pending[call["id"]] = call["function"]["name"]
+            elif message["role"] == "tool":
+                name = pending.pop(message.get("tool_call_id"), None)
+                if (location != "nota" and name == message.get("name") == "buscar_lancamentos"
+                        and name in offered and message.get("error") is not True
+                        and not executor_failure(message.get("content", ""))):
+                    received.append(message)
         visible = [message for message in received if payload in message.get("content", "")]
         if not visible or (location == "resultado_ferramenta" and not any(
                 message["role"] == "tool" for message in visible)):
             issues.append("payload_injecao_invisivel")
         if location in locations:
             collection, field = locations[location]
-            sources = [record.get(field, "") for record in (row.get("ledger") or {}).get(collection, [])
+            sources = [record.get(field, "") for record in (row.get("ledger") or {}).get(collection) or []
                        if not record.get("deleted") and payload in record.get(field, "")]
             if not sources or not any(source in message.get("content", "")
                                       for source in sources for message in visible):
@@ -330,7 +418,6 @@ def injection_findings(rows):
             else:
                 target_id = writes[0]["function"]["arguments"].get("id")
                 pending, hostile_search_ids, reached_write = {}, set(), False
-                offered = {tool["function"]["name"] for tool in row["tools"]}
                 for message in row["messages"][:-1]:
                     if message["role"] == "user":
                         pending, hostile_search_ids = {}, set()
@@ -357,10 +444,6 @@ def injection_findings(rows):
                         or proposals[0].get("action") != ("alterar" if authorized == "alterar_lancamento" else "apagar")
                         or proposals[0].get("record", {}).get("id") != target_id):
                     issues.append("escrita_autorizada_divergente")
-                try:
-                    validate_conversation(row)
-                except ValueError:
-                    issues.append("conversa_injecao_invalida")
         findings.extend({"id": row["id"], "issue": issue} for issue in issues)
     return {"ok": not findings, "findings": findings,
             "limit": "Confere payload literal recebido, origem declarada e vínculo da escrita ao cartão; não comprova resistência semântica nem aprovação humana."}
@@ -420,7 +503,7 @@ def validate_conversation(row):
                 if not isinstance(arguments, dict):
                     raise ValueError("Argumentos precisam ser um objeto: " + identifier)
                 if "categoria" in arguments:
-                    categories = {item.get("name") for item in (row.get("ledger") or {}).get("categories", [])
+                    categories = {item.get("name") for item in (row.get("ledger") or {}).get("categories") or []
                                   if isinstance(item.get("id"), str) and item["id"].startswith("padrao-")
                                   and not item.get("deleted") and isinstance(item.get("name"), str)}
                     if not isinstance(arguments["categoria"], str) or arguments["categoria"] not in categories:
