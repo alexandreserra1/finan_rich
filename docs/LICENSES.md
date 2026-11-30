@@ -50,7 +50,7 @@ não duplicar recursos SIMD/legados e preservar o limite de tamanho do aplicativ
 O leitor de QR usa a câmera do próprio WebView (`getUserMedia`) com o jsQR. Antes era o
 `@capacitor/barcode-scanner`, que traz o ML Kit do Google (fechado) e deixava o APK com
 38 MB; sem ele, e com o R8 (`minifyEnabled`/`shrinkResources`), o APK fica bem menor e o
-CI falha se passar de 18 MB (o banco nativo, com o SQLCipher, ocupa uns 8 MB).
+CI falha se passar de 19 MB (o banco nativo, com o SQLCipher, ocupa uns 8 MB).
 
 Ferramentas de montar o app (vêm com o `@capacitor/cli` e **não vão dentro do APK**): `glob`,
 `minimatch`, `rimraf` e `@isaacs/nonrecursive-glob-match` usam a BlueOak-1.0.0, licença
