@@ -6,6 +6,7 @@ import { chromium as chromiumEngine, devices, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
 import { spawn } from "node:child_process";
 import { watchErrors } from "./errors.mjs";
+import { audit, problemsOf } from "./a11y-audit.mjs";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -114,6 +115,16 @@ const checkLandingVisual = async (browser) => {
         });
         ok(tag.text === "MAIS VIDA FORA DA PLANILHA." && tag.own && tag.ratio >= 4.5 && tag.size >= 11 && tag.inside,
           `${width}px/${colorScheme}: o selo da foto tem fundo próprio, contraste mínimo de 4.5, letra de 11px ou mais e cabe na foto (${JSON.stringify(tag)})`);
+        // Todo texto da landing, não só o selo: a mesma medição das telas do app (a11y-audit.mjs). Os rótulos
+        // "01 / ENTENDA SUA GRANA" e a linha fina "Demonstração com dados fictícios" estavam entre 3,9 e 4,4 para 1
+        // porque o texto era apagado com opacity.
+        await page.waitForFunction(() => document.getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.animationName !== "lp-pulse")
+          .every((a) => a.playState === "finished"), undefined, { timeout: 15000 });
+        const audited = await page.evaluate(audit);
+        const problems = problemsOf(audited);
+        ok(problems.length === 0 && audited.measured > 100,
+          `${width}px/${colorScheme}: todo texto da landing passa no contraste, nos nomes e nos estados ARIA (${audited.measured} textos medidos, ${audited.unmeasured} sobre imagem, fora da medição)${problems.length ? ": " + [...new Set(problems)].slice(0, 5).join("; ") : ""}`);
         if (width <= 600) {
           const mobile = await page.evaluate(() => {
             const convo = document.querySelector(".lp-convo");
