@@ -138,6 +138,7 @@ export function audit(mode) {
   if (mode === "focus") {
     const el = document.activeElement;
     if (!el || el === document.body || el === document.documentElement) return null;
+    window.__a11yFocused = el; // o teste confere depois se a tela o trocou por outro (isConnected)
     const box = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     const width = parseFloat(style.outlineWidth);
