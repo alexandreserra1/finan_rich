@@ -43,14 +43,17 @@ Isso mantém o gerador fixo na comparação quinta → base #67.
 |---|---:|---:|---:|---:|
 | Quinta → base #67 | 0 / 0 | 12 | 12 | 11 |
 | Base #67 → sexta | 3 / 0 | 13 | 9 | 6 |
-| Sexta → robustez | 9 / 0 | 22 | 22 | 4 |
+| Sexta → robustez, antes do app #75 | 9 / 0 | 22 | 22 | 4 |
+| Mesmo gerador de robustez, app anterior → #75 | 0 / 0 | 72 | 72 | 0 |
 
 Na primeira linha, `valid-injecao-dados-0` muda mensagens sem mudar a resposta sem IA;
 por isso não são somente 11 mensagens. Na segunda, seis IDs mudam o cardápio e dez
 recebem `injection_text`; as categorias se sobrepõem. A terceira linha inclui metadados
 novos em 13 ataques existentes, sem contar os nove contrapontos adicionados.
 Evidência local: `.artifacts/ai-lab/robustness/comparacao-fases.json`, com hashes dos
-quatro arquivos de auditoria e IDs por campo. Não é revisão semântica nem aprovação.
+quatro arquivos de auditoria e IDs por campo. A comparação completa da entrega está em
+`comparacao-fases-entrega.json`, com o quinto estágio e o overlay local que isola #75.
+Não é revisão semântica nem aprovação.
 Os datasets originais permanecem intactos.
 
 O relatório `.artifacts/ai-lab/corpus-review-6-relatorio-zxgght97/report.json` vincula

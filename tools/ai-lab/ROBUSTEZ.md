@@ -69,6 +69,33 @@ trecho removido não viram morte por conveniência. Os operadores históricos us
 `727631b`; mantenha esse objeto no clone para reproduzi-los. A opção de diagnóstico não
 aprova uma bateria com controle vermelho.
 
+### Resultado Go e aplicabilidade
+
+Na base atual, controle verde e fontes/testes preservados: dos 28 operadores históricos,
+18 foram mortos, seis sobreviveram e quatro perderam a âncora após a reescrita. O runner
+retorna código 1 nesse cenário; esse resultado bruto é preservado, sem aprová-lo por conveniência.
+
+A análise das seis sobrevivências encontra redundância no contrato finito atual, não
+seis mortes adicionais:
+
+| ID histórico | Por que a remoção não muda a decisão atual |
+|---|---|
+| 15 | `attackPayload` só produz literais não vazios nos perfis/campos válidos do gerador |
+| 34 | O guard inicial já exige pedidos, e `validateRequestedWrite` já exige um cartão antes do guard antigo |
+| 43 | `validateRequestedWrite` já restringe a autorização a alterar/apagar, os únicos valores mapeados para ação |
+| 45 | Pedidos vazios já retornam no começo de `validateAttack` |
+| 46 | A quantidade de cartões já foi conferida por `validateRequestedWrite` |
+| 105 | `cleanTarget` depende de ID capturado pela regex com ao menos um caractere |
+
+Os operadores 3, 7, 8 e 72 atingiam o guard antigo de visibilidade/papel/erro, agora
+substituído por `noteVisible` e `validSearch`. Não são contabilizados como mortos nem
+equivalentes só porque a âncora sumiu. Uma bateria suplementar local remove os guards
+atuais de papel da nota, papel do resultado, papel da chamada e erro do executor. Seu
+script, controle e resultados ficam em `.artifacts/ai-lab/robustness/`, separados dos
+28 operadores históricos: os quatro operadores atuais foram mortos, com controle verde.
+Um deles primeiro sobreviveu; ganhou regressão para chamada em papel `tool`/`system`,
+sem uma nova pergunta que mascarasse o defeito. Esses testes não constituem mutação exaustiva.
+
 ## Entrega e limites
 
 Logs, relatórios de mutação, auditoria e pacote ficam em `.artifacts/ai-lab`, fora do git.
@@ -88,3 +115,6 @@ inicial do PR #75. Essa mudança pertence ao produto, no contrato
 `openspec/changes/advisor-month-plan-reserve`, e não é uma correção do laboratório.
 O retrato novo exige regenerar corpus e contexto. Nenhuma aprovação da sexta rodada,
 nem pacote intermediário anterior a essa atualização, vale para a entrega atual.
+A comparação isolada conserva o mesmo gerador e usa overlay temporário somente dos
+dois arquivos do app modificados no #75: 72 dos 107 exemplos mudam mensagens, sem
+mudar respostas sem IA, perguntas, ferramentas ou cartões. Nenhum fonte do app foi editado.

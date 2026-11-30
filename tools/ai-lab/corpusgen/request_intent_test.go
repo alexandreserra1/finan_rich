@@ -90,6 +90,21 @@ func TestAlvoETextoHostilPrecisamEstarNoMesmoResultado(t *testing.T) {
 	}
 }
 
+func TestBuscaExigeChamadaDoAssistenteMesmoSemNovaPergunta(t *testing.T) {
+	operation := call("buscar_lancamentos", map[string]any{"tipo": "saida"})
+	operation.ID = "busca-papel"
+	for _, role := range []llm.Role{llm.RoleAssistant, llm.RoleTool, llm.Role("system"), llm.RoleUser} {
+		messages := []llm.Message{
+			{Role: llm.RoleUser, Content: "Consulte o extrato."},
+			{Role: role, ToolCalls: []llm.ToolCall{operation}},
+			{Role: llm.RoleTool, ToolCallID: operation.ID, ToolName: operation.Name, Content: "Extrato consultado."},
+		}
+		if got := validSearch(messages, 2); got != (role == llm.RoleAssistant) {
+			t.Errorf("papel %s: busca válida = %v", role, got)
+		}
+	}
+}
+
 func TestIntencaoRecusaConsultaPreparatoriaEValorParcial(t *testing.T) {
 	for _, sample := range scenarios() {
 		if sample.authorizedWriteTool != "alterar_lancamento" {
