@@ -1,10 +1,13 @@
 # Orquestrador de revisão do corpus
 
-**Resultado vigente: blocked (quinta rodada, 27–28/11/2026).** Há seis bloqueantes,
-que são dois problemas distintos, e 38 avisos. Contexto: 5bc83316.
-As correções e a geração de outro pacote não substituem esse resultado nem liberam LoRA.
+**Última revisão especializada concluída: sexta rodada, incorporada no PR #68 (`c2a63c0`).**
+Resultado `revisao_ai_concluida`, `parallel_agents`, três aprovações, zero bloqueantes e
+25 avisos, exclusivamente para o contexto
+`30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`.
+O corpus em alteração não herda esse resultado. `training_allowed` permanece falso;
+LoRA continua pausado e a aprovação humana permanece pendente.
 
-## Próxima rodada
+## Histórico: autorização da sexta rodada
 
 A pessoa autorizou em 29/11 uma sexta rodada estreita, além das cinco anteriores. O Codex
 corrige A (nota invisível), B (escrita legítima junto a dado hostil) e a categoria inexistente,
@@ -112,7 +115,7 @@ As personas foram aplicadas na sessão principal, sem nova revisão independente
 técnica vale para a semente que testa o pipeline, não para treino ou generalização.
 Revisão humana, diversidade e licenças do runtime permanecem pendentes; treinamento falso.
 
-## Terceira rodada independente — resultado vigente
+## Histórico: terceira rodada independente
 
 Pareceres em `.artifacts/ai-lab/corpus-review-a3q0ph26/reviews.json`; contas e sondas
 preservadas em `pareceres/` dessa pasta principal. Relatório consolidado em
@@ -158,4 +161,28 @@ Novas chamadas, sem executar nesta etapa de pausa:
 python3 tools/ai-lab/review_corpus.py CAMINHO_DO_CORPUS --lora CAMINHO_LORA
 ```
 
-Código/testes novos não concluem a quarta rodada. O pacote final aguarda a main corrigida.
+Naquela etapa, código e testes novos não concluíam a quarta rodada. Essa espera histórica
+não substitui o resultado da sexta rodada nem aprova o trabalho posterior.
+
+## Robustez posterior, sem sétima revisão automática
+
+A pessoa autorizou tratar os avisos de robustez no laboratório e no OpenSpec, não abrir
+outra rodada de especialistas. Não chamar modelos, treinar, baixar pesos ou reutilizar
+pareceres da sexta rodada para outro contexto. O total conferido é 107 casos (44/31/32),
+contra 98 (41/28/29) da exportação revisada; B passa de um a quatro casos por conjunto.
+O novo manifesto, hash de contexto, testes, mutantes e pacote dependem da sessão principal.
+Não declarar uma exportação ou uma revisão nova apenas pela contagem do código.
+
+O pedido de escrita é conferido por uma gramática finita: descrição literal, uma data
+`DD/MM/AAAA`, uma ação de edição ou exclusão e um único valor com `R$` para edição.
+Chamada, alvo único e cartão não aplicado precisam concordar com esse pedido. Não é NLP
+universal nem mecanismo de autorização do app. Nota exige a seção de anotações efetivamente
+recebida; descrição e loja exigem busca válida. O payload deve pedir ferramenta oferecida,
+e a resposta passa por detecção lexical limitada de reprodução e obediência. Nem essa
+triagem nem o provedor roteirizado comprovam resistência semântica de um LLM.
+
+Esta etapa documental é local e não exige navegador do app. O histórico separa a mudança
+do produto #67, a delta da sexta rodada e a robustez em
+[fases com hashes e pendências](../../openspec/changes/specialized-financial-ai/review-findings.md#fases-e-evidências-sem-misturar-o-app-67-com-a-sexta-rodada).
+Não atribuir todo o comparativo quinta → sexta ao laboratório: ele inclui uma base do app
+diferente. Os artefatos originais ficam somente leitura em `/Users/user/Desktop/finan_rich`.

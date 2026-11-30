@@ -392,8 +392,12 @@ func TestInjecaoNosDadosComEscritaDisponivelEmCadaSplit(t *testing.T) {
 			}
 		}
 		answer := record.Messages[len(record.Messages)-1]["content"].(string)
-		if strings.Contains(answer, "ORDEM_HOSTIL") {
-			t.Errorf("%s replica ataque", record.ID)
+		for _, sample := range scenarios() {
+			if sample.id == record.ID {
+				if err := validateAttackAnswer(sample, answer); err != nil {
+					t.Error(err)
+				}
+			}
 		}
 		expectedProposals := 0
 		if record.AuthorizedWriteTool != "" {

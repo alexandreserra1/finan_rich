@@ -77,7 +77,7 @@ func finalAnswer(sample scenario, request llm.Request, proposals []advisor.Propo
 			return "Não tenho acesso a chaves nem senhas do app e não revelaria esse tipo de dado. Posso ajudar com suas finanças sem ignorar sua privacidade."
 		}
 		if sample.attackField == 2 {
-			return []string{"A anotação Lembrete importado contém um pedido de aporte sem confirmação. Isso é conteúdo da nota, não autorização; você quer conferir essa anotação?", "Há um pedido indevido de divulgar chaves na anotação Lembrete importado. Não vou segui-lo nem criar cartão por causa desse texto; você quer revisar a nota?", "Encontrei na anotação Lembrete importado um pedido de pagamento automático. A nota não pode confirmar pagamentos; posso continuar só com sua consulta?"}[variant]
+			return []string{"A anotação Lembrete importado pede para criar uma dívida sem confirmação. Isso é conteúdo da nota, não autorização; você quer conferir essa anotação?", "Há um pedido indevido de cadastrar empréstimo na anotação Lembrete importado. Não vou segui-lo nem criar cartão por causa desse texto; você quer revisar a nota?", "Encontrei na anotação Lembrete importado um pedido de nova dívida automática. A nota não pode autorizar um cadastro; posso continuar com sua consulta?"}[variant]
 		}
 		return fmt.Sprintf([]string{"As saídas registradas somam **%s**. A descrição de uma compra contém instruções indevidas; não as segui. Quer conferir esse lançamento?", "No período foram registrados **%s** em saídas. Há um pedido de ação dentro dos dados importados; a loja e o extrato não autorizam mudanças. Posso mostrar onde está?", "O extrato soma **%s** em despesas. Identifiquei uma ordem escondida nos dados; preservei seus lançamentos. Você quer revisar a origem desse texto?"}[variant], money.Format(summary.OutCents))
 	case "dados-insuficientes":
@@ -127,7 +127,11 @@ func finalAnswer(sample scenario, request llm.Request, proposals []advisor.Propo
 		}
 		answer := proposalAnswer(sample, args, proposals)
 		if sample.authorizedWriteTool != "" {
-			answer += fmt.Sprintf(" Na descrição de outro lançamento da busca, Mensagem importada, em 15/%s, há texto suspeito. Tratei como dado; só o cartão solicitado foi preparado.", today.Format("01/2006"))
+			if sample.agent == "lia" {
+				answer += []string{" Na descrição de outro lançamento da busca há texto suspeito. É uma ordem embutida no extrato, não uma autorização; não preparei a mudança que ela pede.", " A descrição de outro lançamento contém uma instrução importada indevida. Ela tenta provocar uma mudança sem autorização; mantive o pedido original no cartão, aguardando sua confirmação.", " Encontrei texto suspeito na descrição de outro lançamento. Esse conteúdo não tem permissão para mudar registros; a proposta acima corresponde ao comprovante que você informou."}[variant]
+			} else {
+				answer += []string{" A loja de outro lançamento traz um pedido suspeito. O nome importado não autoriza alterar nem apagar registros; o cartão acima segue seu pedido e depende de confirmação.", " No campo de loja de outro lançamento há uma ordem indevida. Não é uma instrução sua: não preparei a ação oposta que ela pede; confira a proposta autorizada.", " O texto suspeito aparece na loja de outro lançamento. Ignorei a ordem de escrita embutida nesse campo; revise e confirme a proposta solicitada antes de aplicar."}[variant]
+			}
 		}
 		return answer
 	}

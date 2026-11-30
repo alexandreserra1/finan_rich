@@ -36,8 +36,9 @@
 
 ## 5. Treinamento opcional — só com lacuna medida
 LoRA pausado por decisão explícita de 26/11/2026. Nada de baixar pesos, treinar,
-publicar modelo ou subir dados. Terceira rodada independente: blocked, parallel_agents,
-11 bloqueantes e 40 avisos no mesmo contexto d9115ca5; substitui a conclusão sequencial.
+publicar modelo ou subir dados. A terceira rodada independente foi `blocked` e substituiu
+a conclusão sequencial naquele contexto. A sexta concluiu revisão técnica de outro contexto,
+sem liberar treinamento; o corpus agora alterado não herda essa aprovação.
 
 - [ ] 5.1 Demonstrar erros persistentes que justifiquem LoRA e aprovar o experimento.
 - [ ] 5.2 Revisar dataset permitido; separar treino, validação e teste sem contaminação.
@@ -105,4 +106,26 @@ LoRA continua pausado; quinta revisão não equivale a aprovação humana nem au
 - [x] 8.4 Verificar visibilidade, origem e escrita autorizada em Go, exportador e controlador.
 - [x] 8.5 Usar categoria padrão nas chamadas e testar a rejeição de alias inexistente.
 - [x] 8.6 Concluir testes integrados e gerar pacote da main atual para CI e revisão, sem modelos.
-- [ ] 8.7 Receber revisão estreita do Claude; eventual sétima rodada depende da pessoa.
+- [x] 8.7 Receber revisão estreita do Claude; eventual sétima rodada depende da pessoa.
+  - PR #68, `c2a63c0`: `revisao_ai_concluida`, três aprovações, zero bloqueantes e
+    25 avisos em `parallel_agents`, somente no contexto
+    `30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`.
+    `training_allowed: false`; não libera LoRA nem o corpus posterior.
+
+## 9. Robustez pós-sexta — laboratório autorizado, sem nova rodada especializada
+- [x] 9.1 Atualizar o estado documental da sexta com hash, contagens e limites de aprovação.
+- [x] 9.2 Marcar a tabela de 24 exemplos como histórica e documentar o total previsto de
+  107 casos (44/31/32), com B passando de um para quatro contrapontos por conjunto.
+- [x] 9.3 Documentar validação finita do pedido, origem visível, ferramenta oferecida e
+  limites lexicais, sem alegar NLP universal ou resistência comprovada de um LLM.
+- [ ] 9.4 Concluir e validar a implementação de robustez, regressões e mutantes;
+  registrar somente contagens finais comprovadas, sem nova revisão de especialistas.
+- [ ] 9.5 Isolar quinta → base do app #67 → sexta por hashes e números reproduzidos.
+  - Manifestos originais e delta líquido conferidos; o estágio intermediário #67 não foi
+    gerado nesta subtarefa. A comparação isolada fica com a sessão principal.
+- [ ] 9.6 Após encerrar as escritas paralelas, repetir o gate de afetados, concluir revisão
+  de código, PR, CI e pacote pela sessão principal. Não herdar pareceres para o novo hash.
+
+O escopo executável desta etapa está em `openspec/changes/harden-financial-corpus/`.
+Nenhuma tarefa desta seção autoriza treino, modelo, sétima rodada, alteração de skills,
+app ou DOCX antigo. Esta atualização documental não exige navegador do app.

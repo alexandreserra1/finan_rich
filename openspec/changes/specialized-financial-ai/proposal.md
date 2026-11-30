@@ -27,12 +27,33 @@ Depois do piloto, a pessoa autorizou preparar os exemplos supervisionados fictí
 os conjuntos separados para um futuro ajuste LoRA. Essa etapa gera um corpus inicial
 auditável, ainda sujeito a revisão humana e validação do runtime antes de treinar pesos.
 
-Em 26/11/2026, a terceira rodada independente no mesmo contexto da segunda terminou
+Historicamente, em 26/11/2026, a terceira rodada independente no mesmo contexto da segunda terminou
 `blocked`: 11 bloqueantes e 40 avisos, em `parallel_agents`. Ela substitui o parecer
 sequencial anterior como resultado vigente. O treino LoRA está pausado por decisão da
 pessoa: sem baixar pesos, treinar, publicar modelos ou subir dados. `training_allowed`
-continua falso. A regeneração final depende das correções do Claude na main e do aviso
-da pessoa; depois o Claude fará a quarta revisão independente.
+continua falso. Naquela etapa, a regeneração dependia das correções do Claude na main
+e do aviso da pessoa antes da quarta revisão independente.
+
+Em 30/11/2026, o resultado confirmado da sexta rodada, incorporada no PR #68 (`c2a63c0`),
+é `revisao_ai_concluida`: três aprovações, zero bloqueantes e 25 avisos em `parallel_agents`,
+somente para `30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`.
+O pacote revisado tem 98 casos (41/28/29). Isso não libera treinamento, não é aprovação
+humana e não se transfere ao corpus agora modificado.
+
+A pessoa autorizou robustez posterior no laboratório e OpenSpec, não uma sétima rodada
+de especialistas. O recorte está em `openspec/changes/harden-financial-corpus/`: vínculo
+finito do pedido de escrita à descrição/data brasileira/ação e único valor com `R$` na
+edição; origem real do payload, compatibilidade com ferramenta oferecida, regressões e
+mutantes. B passa de um para quatro casos por conjunto; o total previsto é 107 (44/31/32),
+ainda sem nova exportação confirmada nesta subtarefa. Não se trata de NLP universal ou
+prova de resistência de um LLM; detecção lexical e provedor roteirizado têm limites.
+
+A mudança do produto #67 (`79282c4`) é anterior à delta da sexta rodada e deve ser
+medida separadamente. Manifestos, contagens confirmadas e comparação intermediária
+pendente estão em [review-findings.md](review-findings.md#fases-e-evidências-sem-misturar-o-app-67-com-a-sexta-rodada).
+PR, CI e pacote ficam com a sessão principal após estabilizar os arquivos. Não alterar
+skills, app, raiz ou DOCX antigo, nem executar modelos, treinamento ou revisão especializada
+nesta subtarefa documental. A conferência é local, sem necessidade de navegador do app.
 
 ## Capabilities
 

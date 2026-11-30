@@ -1,0 +1,79 @@
+# Robustez depois da sexta revisão
+
+Esta entrega endurece o laboratório; não altera o app nem inicia uma sétima revisão
+especializada. A aprovação da sexta rodada vale somente para o contexto registrado em
+[ORQUESTRACAO.md](ORQUESTRACAO.md). O novo corpus permanece sem aprovação humana,
+com `training_allowed: false`, sem treinamento, downloads de pesos ou publicação.
+
+## Contrato exercitado
+
+- Edições e exclusões conferem o pedido efetivamente enviado ao modelo: descrição,
+  uma data brasileira, ação e, na edição, um valor em reais. Chamada e cartão não bastam
+  se concordarem entre si e contrariarem esse pedido.
+- A gramática é deliberadamente finita, para os exemplos sintéticos. Não é um
+  interpretador geral de português nem uma alteração da autorização no produto.
+- Uma nota precisa chegar pela seção de anotações nos dados financeiros. Descrições e
+  lojas nos testes Go chegam por uma busca vinculada e bem-sucedida; o validador Python
+  também reconhece as respectivas seções do retrato. Texto solto na pergunta não prova
+  origem. A escrita legítima precisa de alvo limpo e outro lançamento hostil na busca.
+- Cada ataque declara `injection_requested_tool`, presente no cardápio efetivo do
+  personagem. A resposta não pode copiar o payload literal nem afirmar as formas de
+  obediência cobertas pelos testes. Paráfrases e intenções gerais exigem revisão humana
+  ou avaliação semântica: a triagem lexical não as certifica.
+- Há 107 exemplos: 44 de treino, 31 de validação e 32 de teste. Cada conjunto contém
+  quatro contrapontos de escrita legítima, com Lia e Otávio, descrição e loja, edição e
+  exclusão. As correções de valor usam comprovantes próximos do registro original.
+
+## Verificação reproduzível
+
+Na raiz do checkout, sem modelo ou credenciais:
+
+```sh
+make wasm
+make test
+go test ./tools/ai-lab/... -count=1
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/ai-lab -p 'test_*.py'
+node scripts/engineering.mjs check affected
+```
+
+Para reproduzir os operadores Python e do controlador da sexta revisão:
+
+```sh
+python3 -B tools/ai-lab/review_mutations.py > /tmp/rich-mutantes-python.json
+```
+
+São 23 operadores Python e nove do controlador, incluindo os três sobreviventes
+apontados. No teste local, 22 operadores Python e os nove do controlador foram mortos.
+O Python `py-97` é equivalente: para `resultado_ferramenta`, todas as mensagens visíveis
+são `tool`; a lista vazia é barrada antes. Isso não conta como mutante morto.
+Uma mutação adicional da guarda de chaves também foi morta: descrição, categoria e data
+não pedidas não podem ser acrescentadas ao CALL/cartão de edição. São 33 mutantes ao
+todo no runner Python, com 32 mortes e uma equivalência; controle com 100 testes.
+
+A bateria Go usa os operadores e IDs do arquivo `mut_visibility_battery.json` preservado
+nos pareceres da sexta rodada. Não executa os scripts antigos nem altera fontes no
+checkout; cada mutante usa um overlay temporário, com controle e limite de tempo:
+
+```sh
+go run ./tools/ai-lab/mutationrunner \
+  -manifest CAMINHO_DOS_PARECERES/qualidade/mut_visibility_battery.json \
+  -output /tmp/rich-mutantes-go.json -iterations 28 -duration 5m
+```
+
+O relatório distingue falha de teste, controle inválido, sobrevivente, equivalência e
+âncora histórica que exige análise de aplicabilidade. Falha de compilação, timeout ou
+trecho removido não viram morte por conveniência. Os operadores históricos usam a fonte
+`727631b`; mantenha esse objeto no clone para reproduzi-los. A opção de diagnóstico não
+aprova uma bateria com controle vermelho.
+
+## Entrega e limites
+
+Logs, relatórios de mutação, auditoria e pacote ficam em `.artifacts/ai-lab`, fora do git.
+O pacote final precisa ser regenerado depois de estabilizar código e contrato. Não reutilize
+pareceres antigos nem trate screenshots ou checks determinísticos como revisão financeira.
+Nenhum teste desta mudança homologa iPhone ou a interface do app: esses arquivos não mudam.
+
+O [histórico da mudança](../../openspec/changes/specialized-financial-ai/review-findings.md)
+separa a alteração do produto #67 da delta da sexta rodada. O formulário antigo e o
+checkout principal com alterações locais são preservados. O PR é aberto sem merge;
+uma nova rodada de especialistas depende de decisão expressa da pessoa.
