@@ -34,7 +34,7 @@ export function render(ctx) {
         <ul class="start-benefits">
           ${BENEFITS.map(([svg, text]) => html`<li>${svg}<span>${text}</span></li>`)}
         </ul>
-        <p class="small faint">Prefere instalar? Há o <a href="/baixar">app Android</a> e o <a href="https://github.com/alexandreserra1/finan_rich#instalar-no-computador" rel="noopener">programa do computador</a>.</p>
+        <p class="small faint">Prefere instalar? Há o <a href="/baixar">app Android</a> e o <a href="https://github.com/alexandreserra1/finan_rich/blob/main/docs/GUIA-DE-USO.md#1-instale-o-finan_rich-um-comando" rel="noopener">programa do computador</a>.</p>
         <div class="start-foot"><a href="/">← Voltar ao site</a>
           <button type="button" class="iconbtn" data-theme-toggle aria-label="Trocar o tema"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path data-theme-icon d=""/></svg></button></div>
       </div>

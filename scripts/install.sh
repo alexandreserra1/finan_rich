@@ -17,7 +17,7 @@ MACAPP="$HOME/Applications/finan_rich.app"
 case "$(uname -s)" in
   Darwin) os=macos ;;
   Linux) os=linux ;;
-  *) echo "Sistema não suportado por este script. No Windows, use o comando do PowerShell do README." >&2; exit 1 ;;
+  *) echo "Sistema não suportado por este script. No Windows, use o comando do PowerShell do guia de uso (docs/GUIA-DE-USO.md)." >&2; exit 1 ;;
 esac
 
 # Fecha o finan_rich aberto, para a versão nova valer na próxima abertura.
@@ -29,7 +29,7 @@ if [ "${1:-}" = "--uninstall" ]; then
   quit_running
   rm -f "$DEST/finanrich" "$APPS/finanrich.desktop" "$ICONS/finanrich.png"
   rm -rf "$MACAPP"
-  echo "finan_rich removido. Seus dados continuam na pasta de dados (veja o README) e voltam se você instalar de novo."
+  echo "finan_rich removido. Seus dados continuam na pasta de dados (veja docs/GUIA-DE-USO.md) e voltam se você instalar de novo."
   exit 0
 fi
 
