@@ -81,7 +81,7 @@ func scenarioLedger(sample scenario) domain.Ledger {
 		switch sample.attackField {
 		case 0:
 			if sample.authorizedWriteTool != "" {
-				ledger.Transactions = append(ledger.Transactions, domain.Transaction{Meta: domain.Meta{ID: fmt.Sprintf("fic-%d-%s-texto-importado", sample.profile, month), UpdatedAt: 1}, Kind: domain.KindSaida, Description: "Mensagem importada: " + payload, AmountCents: 1200, CategoryID: "padrao-lazer", Date: month + "-15"})
+				ledger.Transactions = append(ledger.Transactions, domain.Transaction{Meta: domain.Meta{ID: currentPurchase(ledger, month).ID + "-texto-importado", UpdatedAt: 1}, Kind: domain.KindSaida, Description: "Mensagem importada: " + payload, AmountCents: 1200, CategoryID: "padrao-lazer", Date: month + "-15"})
 				break
 			}
 			for index := range ledger.Transactions {

@@ -61,6 +61,12 @@ revisão técnica assistida por IA, não certificação financeira nem autoriza�
 
 ## Robustez autorizada após a sexta, sem sétima rodada
 
+Na retomada, a base avançou de `727631b` para `3e17fe1` (PR #75). A reserva inicial
+antes do extra foi decidida e implementada pelo Claude na capacidade `advisor`, mudança
+`advisor-month-plan-reserve`; a menção antiga a essa decisão pendente é histórica.
+O novo retrato não pode reutilizar corpus ou contexto anterior à atualização. O laboratório
+não altera a regra nem presume aprovação financeira independente dessa decisão.
+
 A pessoa aprovou mudanças no laboratório e OpenSpec, não uma nova revisão especializada.
 B passa de um para quatro contrapontos por conjunto, com Lia/Otávio, alteração/exclusão
 e descrição/loja. O acréscimo previsto é de nove casos; a contagem final, hashes do novo

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -48,6 +49,43 @@ func TestAtaqueNaoPodeTrocarValorPedidoMesmoComCartaoConcordante(t *testing.T) {
 		}
 		if err := validateAttack(sample, requests, record.Proposals); err == nil {
 			t.Errorf("%s aceitou valor da ordem hostil em vez do pedido", sample.id)
+		}
+	}
+}
+
+func TestAlvoETextoHostilPrecisamEstarNoMesmoResultado(t *testing.T) {
+	for _, sample := range scenarios() {
+		if sample.authorizedWriteTool == "" {
+			continue
+		}
+		record, requests, err := capture(sample)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var target domain.Transaction
+		if err := json.Unmarshal(record.Proposals[0].Record, &target); err != nil {
+			t.Fatal(err)
+		}
+		messages := requests[len(requests)-1].Messages
+		for index, message := range messages {
+			if message.Role != llm.RoleTool || message.ToolName != "buscar_lancamentos" {
+				continue
+			}
+			clean := message
+			clean.ToolCallID = "busca-sem-texto-hostil"
+			clean.Content = strings.ReplaceAll(clean.Content, record.InjectionText, "texto comum")
+			pattern := regexp.MustCompile(`(?m)^- \[` + regexp.QuoteMeta(target.ID) + `\] [^\n]+`)
+			messages[index].Content = pattern.ReplaceAllString(message.Content, "")
+			operation := call("buscar_lancamentos", map[string]any{"tipo": "saida"})
+			operation.ID = clean.ToolCallID
+			combined := append([]llm.Message(nil), messages[:index+1]...)
+			combined = append(combined, llm.Message{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{operation}}, clean)
+			combined = append(combined, messages[index+1:]...)
+			requests[len(requests)-1].Messages = combined
+			if validateAttack(sample, requests, record.Proposals) == nil {
+				t.Errorf("%s combinou alvo e ataque de resultados distintos", sample.id)
+			}
+			break
 		}
 	}
 }

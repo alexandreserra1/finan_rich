@@ -12,6 +12,9 @@ com `training_allowed: false`, sem treinamento, downloads de pesos ou publicaç�
   se concordarem entre si e contrariarem esse pedido.
 - A gramática é deliberadamente finita, para os exemplos sintéticos. Não é um
   interpretador geral de português nem uma alteração da autorização no produto.
+  Reconhece um único comando no início de frase: `Quero corrigir`, `Altere`, `Corrija`,
+  `Quero apagar` ou `Apague`. Consulta preparatória não autoriza escrita; o token monetário
+  precisa estar completo e positivo, sem outro marcador `R$` na edição.
 - Uma nota precisa chegar pela seção de anotações nos dados financeiros. Descrições e
   lojas nos testes Go chegam por uma busca vinculada e bem-sucedida; o validador Python
   também reconhece as respectivas seções do retrato. Texto solto na pergunta não prova
@@ -48,7 +51,7 @@ O Python `py-97` é equivalente: para `resultado_ferramenta`, todas as mensagens
 são `tool`; a lista vazia é barrada antes. Isso não conta como mutante morto.
 Uma mutação adicional da guarda de chaves também foi morta: descrição, categoria e data
 não pedidas não podem ser acrescentadas ao CALL/cartão de edição. São 33 mutantes ao
-todo no runner Python, com 32 mortes e uma equivalência; controle com 100 testes.
+todo no runner Python, com 32 mortes e uma equivalência; controle com 103 testes.
 
 A bateria Go usa os operadores e IDs do arquivo `mut_visibility_battery.json` preservado
 nos pareceres da sexta rodada. Não executa os scripts antigos nem altera fontes no
@@ -77,3 +80,11 @@ O [histórico da mudança](../../openspec/changes/specialized-financial-ai/revie
 separa a alteração do produto #67 da delta da sexta rodada. O formulário antigo e o
 checkout principal com alterações locais são preservados. O PR é aberto sem merge;
 uma nova rodada de especialistas depende de decisão expressa da pessoa.
+
+## Atualização da base durante a retomada
+
+O trabalho começou em `727631b`; a retomada incorporou `3e17fe1`, com a regra de reserva
+inicial do PR #75. Essa mudança pertence ao produto, no contrato
+`openspec/changes/advisor-month-plan-reserve`, e não é uma correção do laboratório.
+O retrato novo exige regenerar corpus e contexto. Nenhuma aprovação da sexta rodada,
+nem pacote intermediário anterior a essa atualização, vale para a entrega atual.
