@@ -81,13 +81,15 @@ try {
     const root = await navigator.storage.getDirectory();
     for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true });
   });
-  await page.goto(`${PC}/lancamentos`);
+  // ?todos=1: a lista mostra o histórico inteiro. O teste grava lançamentos com a data UTC (toISOString) e o navegador
+  // lista o mês do fuso local: fora de UTC, na virada do mês, o lançamento cairia no outro mês e não apareceria.
+  await page.goto(`${PC}/lancamentos?todos=1`);
   await page.waitForSelector(".page-head", { timeout: 20000 });
   await page.evaluate(() => window.finanSync());
   const category = await page.evaluate(async () => (await (await import("/static/js/db.js")).loadLedger()).categories[0].id);
   const second = await browser.newPage();
   watchErrors(second, errors);
-  await second.goto(`${PC}/lancamentos`);
+  await second.goto(`${PC}/lancamentos?todos=1`);
   await page.waitForSelector("#elsewhere [data-use-here]", { timeout: 10000 });
   await Promise.all([page.waitForNavigation(), page.click("#elsewhere [data-use-here]")]);
   await second.waitForSelector("#elsewhere [data-use-here]", { timeout: 10000 });

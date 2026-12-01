@@ -109,7 +109,10 @@ try {
   await page.goto(`${B}/offline`);
   await clearOPFS(page);
   await oldData(page, false);
-  await page.goto(`${B}/lancamentos`);
+  // ?todos=1: a lista mostra o histórico inteiro, e não só o mês de hoje. O teste cria lançamentos com a data do dia
+  // e os lê depois; se a virada do mês (ou do dia 1º) caísse no meio, eles sairiam da lista do mês e o teste
+  // esperaria em vão (aconteceu no CI em 30/11/2026, às 23:59 UTC).
+  await page.goto(`${B}/lancamentos?todos=1`);
   await page.waitForSelector("text=Migrado do IndexedDB", { timeout: 20000 });
   let s = await state(page);
   ok(s.backupMeta === "cloud-ai-key,idb-moved", `depois da cópia, o meta do backup fica só com a marca e a chave de criptografia (tokens e senha saem): ${s.backupMeta}`);
@@ -128,7 +131,7 @@ try {
   // 2. Uma aba de cada vez: a nova assume, a antiga avisa e "Usar aqui" volta o banco para ela.
   const second = await ctx.newPage();
   watch(second);
-  await second.goto(`${B}/lancamentos`);
+  await second.goto(`${B}/lancamentos?todos=1`);
   await second.waitForSelector("text=Gravado no SQLite", { timeout: 20000 });
   await page.waitForSelector("#elsewhere [data-use-here]", { timeout: 10000 });
   ok(true, "abrir a Rich em outra aba: a antiga avisa que está aberta em outra aba");
@@ -159,7 +162,7 @@ try {
   await other.goto(`${B}/offline`);
   await clearOPFS(other);
   await oldData(other, true);
-  await other.goto(`${B}/lancamentos`);
+  await other.goto(`${B}/lancamentos?todos=1`);
   await other.waitForSelector("text=Antigo com valor ruim", { timeout: 20000 });
   s = await state(other);
   ok(!s.moved && s.bad === "bigint", `cópia que falha não marca nada e o app segue no IndexedDB (${JSON.stringify(s)})`);
@@ -189,7 +192,7 @@ try {
   await oldSave(old, tx("antes-troca", "Antes da troca"));
   const updated = await ctx.newPage();
   watch(updated);
-  await updated.goto(`${B}/lancamentos`);
+  await updated.goto(`${B}/lancamentos?todos=1`);
   await updated.waitForSelector("#db-wait .modal-panel", { timeout: 20000 });
   ok(true, "com uma aba na versão anterior aberta, a aba nova espera e pede para recarregar ou fechar a outra");
   await oldSave(old, tx("aba-antiga", "Gravado na aba antiga"));
@@ -215,7 +218,7 @@ try {
   }));
   const next = await ctx.newPage();
   watch(next);
-  await next.goto(`${B}/lancamentos`);
+  await next.goto(`${B}/lancamentos?todos=1`);
   await new Promise((r) => setTimeout(r, 2000)); // a aba nova já tentou abrir e achou o banco preso
   await old.evaluate(() => new Promise((resolve) => {
     window.holder.onmessage = resolve;
@@ -232,7 +235,7 @@ try {
   suspend(next, 8000);
   const third = await ctx.newPage();
   watch(third);
-  await third.goto(`${B}/lancamentos`);
+  await third.goto(`${B}/lancamentos?todos=1`);
   await third.waitForSelector("#db-wait .modal-panel", { timeout: 20000 });
   await third.waitForSelector("text=Gravado na aba antiga", { timeout: 20000 });
   await next.waitForSelector("#elsewhere [data-use-here]", { timeout: 10000 });
@@ -240,7 +243,7 @@ try {
   suspend(third, 20000); // se fechar demorar (o WebKit espera a aba ocupada responder), ela volta e solta
   const fourth = await ctx.newPage();
   watch(fourth);
-  await fourth.goto(`${B}/lancamentos`);
+  await fourth.goto(`${B}/lancamentos?todos=1`);
   await fourth.waitForSelector("#db-wait .modal-panel", { timeout: 20000 });
   await third.close();
   // No WebKit do CI, o Worker da aba fechada segurou o arquivo por mais de 30 s: a nova

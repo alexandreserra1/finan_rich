@@ -40,6 +40,11 @@ em foco saiu do documento, recarrega a rota e recomeça, até 3 vezes, e a linha
 mais refaz a tela, e caía justo na primeira parada de Lançamentos em máquina lenta), para o
 recomeço ser exceção. Se a tela continuar sendo refeita nas 3, isso é problema do app e é relatado. Um
 autoteste força o redesenho no meio da caminhada de Lançamentos e exige exatamente 1 recomeço.
+A volta do Tab ao começo se detecta pela identidade do controle (uma marca no elemento na primeira
+passagem), não por "caminho, texto e posição": a lista de caixas iguais de Dívidas ficava no mesmo
+lugar da tela depois da rolagem, a caminhada achava que o 4º era repetição e parava em 27 paradas
+sem avisar, escondendo o deslizante sem anel de foco até o pixel mudar, em 01/12/2026. Chegar a 250
+paradas sem sair da página nem voltar ao começo é relatado como teclado preso, não como fim.
 Não cobre tamanho da área de toque nem leitor de tela de verdade. Texto sobre foto ou sobre
 degradê que não seja linear fica fora da medição e aparece na contagem de cada tela.
 

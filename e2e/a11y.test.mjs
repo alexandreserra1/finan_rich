@@ -85,15 +85,16 @@ async function walkOnce(page, scratch) {
   await page.waitForTimeout(300);
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
   const problems = [];
-  const seen = new Set();
-  const keyOf = (s) => `${s.where}|${s.text}|${Math.round(s.y)}`;
+  let stops = 0;
+  let wrapped = false; // o Tab voltou ao primeiro controle ou saiu da página: a tela inteira foi percorrida
   const gone = () => page.evaluate(() => window.__a11yFocused !== undefined && !window.__a11yFocused.isConnected);
-  for (let i = 0; i < 90; i++) {
+  const limit = 250;
+  for (let i = 0; i < limit; i++) {
     if (await gone()) return { redrawn: true };
     await page.keyboard.press("Tab");
     const stop = await page.evaluate(audit, "focus");
-    if (!stop || seen.has(keyOf(stop))) break; // sem foco, ou o Tab deu a volta na página
-    seen.add(keyOf(stop));
+    if (!stop || stop.repeated) { wrapped = true; break; } // sem foco, ou o Tab deu a volta na página
+    stops++;
     if (stop.tiny) { problems.push(`o teclado para num controle invisível: ${stop.where} «${stop.text}»`); continue; }
     if (!stop.candidate) continue;
     const pad = 14; // folga para pegar o anel por fora do controle
@@ -112,13 +113,16 @@ async function walkOnce(page, scratch) {
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     const back = await page.evaluate(audit, "focus");
-    if (!back || keyOf(back) !== keyOf(stop)) {
+    if (!back || back.order !== stop.order) {
       if (await gone()) return { redrawn: true };
       problems.push(`o teclado perdeu o lugar depois de ${stop.where} «${stop.text}»`);
       break;
     }
   }
-  return { redrawn: false, problems, stops: seen.size };
+  // Sem dar a volta nem sair da página em 250 paradas, o teclado pode estar preso (ou a tela é longa demais para
+  // este teste): não passar em silêncio com a tela só em parte percorrida.
+  if (!wrapped) problems.push(`o Tab não saiu da página nem voltou ao começo em ${limit} paradas: o teclado pode estar preso`);
+  return { redrawn: false, problems, stops };
 }
 
 // walk roda a caminhada de teclado de uma rota. Quando uma sincronização traz dados, o app refaz a tela

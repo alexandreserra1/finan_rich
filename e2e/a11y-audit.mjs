@@ -139,6 +139,11 @@ export function audit(mode) {
     const el = document.activeElement;
     if (!el || el === document.body || el === document.documentElement) return null;
     window.__a11yFocused = el; // o teste confere depois se a tela o trocou por outro (isConnected)
+    // Identidade do controle, não texto nem posição: vários controles iguais (a lista de "levers") ficam no
+    // mesmo lugar da tela depois da rolagem, e a chave "caminho + texto + posição" os confundia, encerrando a
+    // caminhada no meio da tela, sem avisar, conforme o pixel do dia.
+    const repeated = el.__a11yStop !== undefined;
+    if (!repeated) el.__a11yStop = (window.__a11yStops = (window.__a11yStops || 0) + 1);
     const box = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     const width = parseFloat(style.outlineWidth);
@@ -160,6 +165,7 @@ export function audit(mode) {
     return {
       where: where(el), text: (el.getAttribute("aria-label") || el.textContent || el.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 28),
       tiny: box.width <= 2 || box.height <= 2, candidate: !ring || clipped, x: box.left, y: box.top, w: box.width, h: box.height,
+      repeated, order: el.__a11yStop,
     };
   }
 

@@ -30,6 +30,20 @@ WebKit é uma verificação adicional: depois de preparar os builds, execute em 
 de interceptação de redirecionamento do WebKit; essa exclusão preexistente continua explícita.
 Safari e celulares reais não são substituídos pelos motores de teste.
 
+Teste de navegador não pode depender do dia em que roda. O CI usa UTC e, em 01/12/2026,
+três testes caíram nisto: `plans` (no dia 1º o gráfico começa no dia de hoje, e passar o mouse
+num dia à frente mostra "Este mês —", não "R$"), `offline` (o aparelho de relógio 1 hora atrasado
+cai no mês anterior entre 00:00 e 01:00 UTC do dia 1º) e `migrate` (o lançamento criado às 23:59
+sai da lista do mês depois da meia-noite). A lista de lançamentos mostra só o mês de hoje:
+use `/lancamentos?todos=1` (histórico inteiro) quando o teste cria dados e depois os lê, e não
+espere um valor num dia que pode ainda não ter gasto.
+
+O mesmo vale fora do CI: os testes gravam datas com `new Date().toISOString()` (UTC) e o navegador
+lista o mês do fuso local. No Brasil (UTC-3), das 21h às 24h do último dia do mês já é o mês
+seguinte em UTC, e o `sqlite.test.mjs` falhava assim na máquina de quem desenvolve. Para provar uma
+correção, simule a condição: relógio do navegador no dia 1º (`page.clock.setFixedTime`), no dia 20
+e no mês anterior, ou rode na janela em que o fuso local e o UTC discordam de mês.
+
 Antes de aprovar dependências, execute `scripts/check-licenses.sh`,
 `npm audit --prefix tools/engineering --audit-level=high` e o scanner Go da CI. As licenças
 das ferramentas ficam no lockfile; dependências do produto continuam sob o gate existente.

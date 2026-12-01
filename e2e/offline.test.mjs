@@ -97,7 +97,10 @@ try {
   };
 
   // Online: baixa as categorias, lança, calcula o painel pelo WebAssembly.
-  await page.goto(`${B}/lancamentos`);
+  // A lista mostra o mês de hoje por padrão. Com ?todos=1 mostra o histórico inteiro: o teste não depende do dia
+  // em que roda (no dia 1º, ou na virada do mês, o lançamento criado antes cairia no mês anterior; o relógio
+  // 1 hora atrasado do aparelho "late" cai no mês anterior entre 00:00 e 01:00 UTC do dia 1º, a hora do CI).
+  await page.goto(`${B}/lancamentos?todos=1`);
   await page.waitForSelector("form[data-form=transaction]", { state: "attached", timeout: 20000 });
   await openTx(page); await page.click("[data-kind=entrada]");
   await addTransaction(page, "Salário", "4.500");
@@ -135,7 +138,7 @@ try {
   await stopServer();
 
   // Offline: abre do cache, mostra os dados, aceita lançamentos novos.
-  await page.goto(`${B}/lancamentos`);
+  await page.goto(`${B}/lancamentos?todos=1`);
   await page.waitForSelector("td:has-text('Aluguel')", { timeout: 20000 });
   ok(true, "sem o servidor, o app abre e mostra os dados guardados");
   await addTransaction(page, "Feira (offline)", "87,50");
@@ -146,7 +149,7 @@ try {
   await page.waitForSelector(".dash-kpis");
   await waitStatus(page, "offline");
   ok((await page.textContent(".cards")).includes("R$ 3.012,50"), "painel offline inclui o lançamento ainda não enviado");
-  await page.goto(`${B}/lancamentos`);
+  await page.goto(`${B}/lancamentos?todos=1`);
   await page.waitForSelector("td:has-text('Feira (offline)')", { timeout: 20000 });
   ok(true, "recarregando sem servidor, nada se perde");
   // Sair da conta (acesso pela rede) com alteração que ainda não chegou ao
@@ -170,7 +173,7 @@ try {
   // Aparelho lento: as regras (WebAssembly) chegam depois da primeira sincronização.
   // Antes da correção, a tela ficava presa em "Baixando seus dados…".
   await phone.route("**/static/finance.wasm", async (route) => { await sleep(3000); await route.continue(); });
-  await other.goto(`${B}/lancamentos`);
+  await other.goto(`${B}/lancamentos?todos=1`);
   await other.waitForSelector("td:has-text('Feira (offline)')", { timeout: 20000 });
   ok(true, "segundo aparelho recebeu o lançamento feito offline");
   await addTransaction(other, "Uber (do celular)", "23");
@@ -186,7 +189,7 @@ try {
   const late = await lateCtx.newPage();
   listen(late);
   await late.clock.setFixedTime(new Date(Date.now() - 3600_000));
-  await late.goto(`${B}/lancamentos`);
+  await late.goto(`${B}/lancamentos?todos=1`);
   await late.waitForSelector("td:has-text('Uber (do celular)')", { timeout: 20000 });
   await late.evaluate(() => window.finanSync());
   const [stamped, pageNow] = await late.evaluate(async () => [(await import("/static/js/sync.js")).stamp(0), Date.now()]);
