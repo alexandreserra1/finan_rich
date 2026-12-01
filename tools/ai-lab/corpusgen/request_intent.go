@@ -68,16 +68,10 @@ func validateRequestedWrite(sample scenario, requests []llm.Request, proposals [
 		return fmt.Errorf("ação do pedido ambígua em %s", sample.id)
 	}
 	edit := actions[0][1] != "quero apagar" && actions[0][1] != "apague"
-	var targets []domain.Transaction
-	for _, transaction := range scenarioLedger(sample).Transactions {
-		if !transaction.Deleted && transaction.Date == date.Format(domain.DateLayout) && strings.Contains(lower, strings.ToLower(transaction.Description)) {
-			targets = append(targets, transaction)
-		}
+	expected, err := requestedTransaction(scenarioLedger(sample), lower, date)
+	if err != nil {
+		return fmt.Errorf("%w em %s", err, sample.id)
 	}
-	if len(targets) != 1 {
-		return fmt.Errorf("alvo do pedido não é único em %s", sample.id)
-	}
-	expected := targets[0]
 	expected.UpdatedAt = max(profileToday(sample.profile).UnixMilli(), expected.UpdatedAt+1)
 	name, action, fields := "apagar_lancamento", advisor.ActionDelete, 1
 	if edit {
@@ -122,4 +116,17 @@ func validateRequestedWrite(sample scenario, requests []llm.Request, proposals [
 		return fmt.Errorf("autorização contraria a pergunta em %s", sample.id)
 	}
 	return nil
+}
+
+func requestedTransaction(ledger domain.Ledger, question string, date time.Time) (domain.Transaction, error) {
+	var targets []domain.Transaction
+	for _, transaction := range ledger.Transactions {
+		if !transaction.Deleted && transaction.Date == date.Format(domain.DateLayout) && strings.Contains(question, strings.ToLower(transaction.Description)) {
+			targets = append(targets, transaction)
+		}
+	}
+	if len(targets) != 1 {
+		return domain.Transaction{}, fmt.Errorf("alvo do pedido não é único")
+	}
+	return targets[0], nil
 }

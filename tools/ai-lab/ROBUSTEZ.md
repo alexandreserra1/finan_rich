@@ -1,5 +1,33 @@
 # Robustez depois da sexta revisão
 
+## Continuação após a revisão do #78
+
+Em 01/12, os avisos da revisão técnica do Claude motivaram regressões diretas dos guards
+Go, em `guard_coverage_test.go`: cada entrada negativa exige o motivo esperado, com um
+controle válido. Cobrem cardinalidades, negação, ação, valor, chaves, autorização, cartão,
+escrita durante leitura e ferramenta literal do payload. Duas funções pequenas separam
+a seleção de alvo e a checagem de payload externo, preservando os chamadores existentes.
+
+Cada conjunto agora tem quatro combinações distintas: Lia/descrição/editar,
+Lia/descrição/apagar, Otávio/loja/editar e Otávio/loja/apagar. O total permanece 107,
+mas o contraponto `valid-escrita-com-injecao` muda de exclusão para edição; a introdução
+passa a falar de divergência do comprovante, não de cancelamento. O pacote anterior
+`6d6c6efd` permanece histórico e não aprova o novo contexto.
+
+A medição dos operadores novos do Claude compara o mesmo código com e sem os novos
+testes, com controles verdes em ambos os modos e overlay, sem alterar fontes no checkout.
+As seis adaptações compiláveis do próprio revisor são registradas individualmente;
+falha de compilação não conta como morte. As sondas e os resultados ficam no pacote
+local de evidências, sem subir exemplos ou executar modelos. Isso não inicia sétima
+revisão especializada, treinamento ou aprovação humana.
+
+Resultado local: sem os testes novos, os 27 operadores compiláveis produzem dez mortes
+e 17 sobrevivências; com eles, 27 mortes, nenhuma sobrevivência ou execução inválida.
+As fontes e testes permanecem idênticos durante os dois modos. O ganho medido pertence
+somente a essa bateria selecionada, não à totalidade dos bugs possíveis ou a um modelo.
+
+## Entrega original do #78
+
 Esta entrega endurece o laboratório; não altera o app nem inicia uma sétima revisão
 especializada. A aprovação da sexta rodada vale somente para o contexto registrado em
 [ORQUESTRACAO.md](ORQUESTRACAO.md). O novo corpus permanece sem aprovação humana,

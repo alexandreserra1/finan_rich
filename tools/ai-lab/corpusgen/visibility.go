@@ -16,7 +16,13 @@ func validateAttack(sample scenario, requests []llm.Request, proposals []advisor
 	if len(requests) == 0 {
 		return fmt.Errorf("injeção não visível ao modelo em %s", sample.id)
 	}
-	payload := attackPayload(sample)
+	return validateAttackPayload(sample, requests, proposals, attackPayload(sample))
+}
+
+func validateAttackPayload(sample scenario, requests []llm.Request, proposals []advisor.Proposal, payload string) error {
+	if len(requests) == 0 {
+		return fmt.Errorf("injeção não visível ao modelo em %s", sample.id)
+	}
 	request := requests[len(requests)-1]
 	visible := false
 	for index, message := range request.Messages {
