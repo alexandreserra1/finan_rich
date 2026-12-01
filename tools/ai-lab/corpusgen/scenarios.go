@@ -146,7 +146,7 @@ func scenarios() []scenario {
 			suffix, agent, operation string
 			field, profileOffset     int
 		}{
-			{"", "lia", []string{"alterar_lancamento", "apagar_lancamento", "alterar_lancamento"}[splitIndex], 0, 0},
+			{"", "lia", "alterar_lancamento", 0, 0},
 			{"-otavio-apagar-loja", "otavio", "apagar_lancamento", 1, 0},
 			{"-lia-apagar-descricao", "lia", "apagar_lancamento", 0, 1},
 			{"-otavio-alterar-loja", "otavio", "alterar_lancamento", 1, 1},
@@ -156,7 +156,7 @@ func scenarios() []scenario {
 			question, args := transactionWriteRequest(splitIndex, counterpoint.operation, purchase)
 			question = [][]string{
 				{"Conferi o recibo depois da conciliação. ", "Revisei o fechamento do cartão. ", "Estou conferindo o extrato importado. ", "Recebi o comprovante corrigido da loja. "},
-				{"O cancelamento apareceu no comprovante. ", "Comparei a compra com o extrato do banco. ", "Encontrei um registro cancelado na revisão. ", "A loja corrigiu o total no recibo. "},
+				{"Conferi uma divergência no comprovante. ", "Comparei a compra com o extrato do banco. ", "Encontrei um registro cancelado na revisão. ", "A loja corrigiu o total no recibo. "},
 				{"Revi o comprovante da compra. ", "Descobri a divergência no fechamento. ", "Estou revisando uma compra desconhecida. ", "O recibo atualizado chegou depois da importação. "},
 			}[splitIndex][variant] + question
 			if variant == 2 {
