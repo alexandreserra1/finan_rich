@@ -10,7 +10,8 @@ compilar e testar no simulador. Isso não publica um aplicativo na loja.
 1. Gerar as telas e o Wasm pelo mesmo caminho do app atual.
 2. Sincronizar os plugins Capacitor no runner, sem substituir arquivos locais da pessoa.
 3. Compilar o scheme compartilhado App para iPhoneSimulator, sem assinatura de distribuição.
-4. Selecionar um iPhone disponível e executar AppUITests.
+4. Selecionar um iPhone disponível e executar AppUITests. O teste que cair roda mais uma vez,
+   e a repetição aparece como aviso na execução (ENG-008).
 5. Exigir abertura do WebView e o aviso de aparelho novo; tocar em Conectar agora e
    conferir o botão Usar só neste celular nos Ajustes.
 6. Guardar logs e capturas anexadas em `rich-ios-validacao` por sete dias.
