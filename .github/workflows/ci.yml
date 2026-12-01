@@ -254,12 +254,19 @@ jobs:
         run: |
           set -o pipefail
           DEVICE=$(xcrun simctl list devices available --json | node ../scripts/select-ios-simulator.mjs)
+          # O simulador do CI às vezes abre o app em branco ou não vira o toque em clique (ENG-008).
+          # O teste que cair roda mais uma vez; só vale se cair nas duas.
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE" \
             -derivedDataPath "$RUNNER_TEMP/rich-ios" \
             -resultBundlePath ../.artifacts/ios-validation/resultado.xcresult \
             -parallel-testing-enabled NO -only-testing:AppUITests \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ../.artifacts/ios-validation/test.log | tail -50
+          # Só chega aqui se o job passou. Se passou na repetição, o aviso deixa a falha à vista.
+          if grep -q "Test Case .* failed" ../.artifacts/ios-validation/test.log; then
+            echo "::warning title=Teste do iPhone repetido::O teste de interface falhou e passou na repetição (ENG-008 em docs/engineering/known-issues.md). O log está em rich-ios-validacao."
+          fi
       - name: Guarda evidências do simulador iPhone
         if: always()
         uses: actions/upload-artifact@v7

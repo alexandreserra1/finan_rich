@@ -122,6 +122,18 @@ restante. Referencie a mudança OpenSpec e arquivos relevantes, sem copiar a arq
   redesenho. O mesmo código tinha passado nos três commits do PR, e rodar de novo só o job
   passou. Para ler o `.xcresult` sem o Xcode, os blocos de `Data/` são zstd: `zstd -d` e
   `file`. Se repetir, o teste deve tocar de novo quando a tela seguinte não aparecer.
+- Visto em 01/12/2026 (PR #79, `6e49b94`): o mesmo teste falhou de outro jeito, antes de
+  qualquer toque. A WebView abriu, mas o texto "ainda não está conectado" não apareceu em 30 s,
+  e a gravação do simulador mostra só o fundo bege até o fim. Na rodada anterior do mesmo PR o
+  teste passou em 69 s, e rodar de novo só o job passou no mesmo commit; o PR só mexia numa
+  regra de CSS de foco, que não apaga a tela inteira. Causa não confirmada. Hipóteses: o
+  simulador do CI, sob carga, demora a subir a WebView e o WebAssembly, ou o processo da WebView
+  não sobe.
+- Mitigação (01/12/2026): o passo do iPhone roda o teste que cair mais uma vez
+  (`-retry-tests-on-failure -test-iterations 2`) e, se ele passou na repetição, mostra o aviso
+  "Teste do iPhone repetido" no resumo da execução. O job só falha se o teste cair nas duas
+  vezes. Se o aviso aparecer com frequência, investigue o tempo de abertura do app no simulador
+  (compare o `test.log` das rodadas) em vez de aumentar as repetições.
 
 - Em 27/11/2026, o Dependabot subiu o `playwright` do e2e para 1.65.0 (#37) sem a imagem, e o
   job do WebKit parou com `Executable doesn't exist ... required: v1.65.0-noble`. A imagem foi para
