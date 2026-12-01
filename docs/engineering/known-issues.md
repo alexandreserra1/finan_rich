@@ -279,3 +279,26 @@ Achado em 26/11/2026, na terceira revisão do corpus (três revisores independen
   guardar o investimento planejado e a reserva inicial antes do extra para dívida cara.
 - Risco restante: uma compra do mês feita em dia diferente do mês passado (dia 8 agora, dia 25
   antes) ainda pode acusar ritmo até o dia em que a do mês passado caiu.
+
+## ENG-014 — `cross-spawn` crítico nas ferramentas de desenvolvimento barra o job `engineering`
+
+- Esperado: o passo "Verifica vulnerabilidades das ferramentas" (`scripts/audit-tools.mjs`) passa.
+- Observado em 01/12/2026: o aviso GHSA-ghv9-86vm-4v8m (CVE-2026-137199, crítico) saiu às 02:58 UTC,
+  minutos depois do último CI verde da main, e passou a barrar o job `engineering` de todo PR (visto
+  no #80). O pacote é o `cross-spawn` 7.0.6, que o `@fission-ai/openspec` fixa na versão exata (a
+  2.2.0 também), então atualizar só o lockfile não adiantava.
+- Alcance real: o defeito é injeção de comando no Windows ao abrir arquivos `.bat` e `.cmd`. O
+  pacote só está em `tools/engineering` (o OpenSpec, no CI e na máquina de quem desenvolve, em
+  macOS e Linux); não vai para o app nem para o site. No `mobile/` ele aparece só como dependência
+  de desenvolvimento, que o `npm audit --omit=dev` do CI não conta (0 vulnerabilidades).
+- Correção: `overrides` em `tools/engineering/package.json` fixa o `cross-spawn` na 7.1.2, a mais
+  nova da série 7. Foi lido o diff completo de 7.0.6 até 7.1.2: só escape do `cmd.exe` no Windows
+  e o fechamento de um descritor de arquivo; as mesmas três dependências, sem rede e sem script de
+  instalação, publicada pelo mesmo mantenedor de sempre. O hash do lockfile é o da tarball lida. A
+  7.1.2 saiu em 29/11/2026, abaixo da quarentena de 14 dias que o Dependabot usa para versões novas
+  (`.github/dependabot.yml`): a exceção foi consciente, porque a versão corrige um aviso crítico e
+  o código foi revisado.
+- Quando tirar: quando o `@fission-ai/openspec` passar a depender de `cross-spawn` 7.1.0 ou mais
+  novo. Aí remova o bloco `overrides` e rode `npm install --package-lock-only` em
+  `tools/engineering`. Se o aviso voltar com outro número, `node scripts/audit-tools.mjs` mostra
+  qual pacote barrou.

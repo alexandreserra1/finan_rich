@@ -13,5 +13,8 @@
     "@playwright/mcp": "0.0.85",
     "chrome-devtools-mcp": "1.13.0",
     "yaml": "2.9.1"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   }
 }
