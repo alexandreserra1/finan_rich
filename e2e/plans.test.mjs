@@ -214,8 +214,12 @@ try {
     ["Onde gastei mais?", "Como o mês pode terminar?", "Onde posso economizar?"].every((title) => analysis.includes(title)),
     "análise apresenta as perguntas principais em linguagem clara");
   ok(await page.locator("#gastei tbody tr:has-text('iFood')").count() === 1 && !/Poupança/.test(await page.textContent("#gastei")), "gastei onde: iFood aparece; investimento não conta como gasto");
-  await page.hover(".pace-chart canvas", { position: { x: 60, y: 120 } });
-  await page.waitForFunction(() => /^Dia \d+\s+· Este mês R\$/.test(document.querySelector(".pace-chart .chart-strip")?.innerText || ""));
+  // Passar o dedo no gráfico mostra o dia sob ele na faixa de cima. O dia 6 existe em todo mês; no começo do mês ele
+  // ainda não tem gasto ("Este mês —"), e a faixa mostra o dia do mesmo jeito. Antes o teste esperava "R$" e só passava
+  // por sorte no dia 1º (a faixa começa no dia de hoje); no CI de 01/12/2026 não passou.
+  const x6 = await page.evaluate(() => Object.values(window.Chart.instances).find((chart) => chart.canvas.closest(".pace-chart")).scales.x.getPixelForValue(5));
+  await page.hover(".pace-chart canvas", { position: { x: x6, y: 120 } });
+  await page.waitForFunction(() => /^Dia 6\s+· Este mês (R\$|—)/.test(document.querySelector(".pace-chart .chart-strip")?.innerText || ""));
   ok(true, "passar o dedo no gráfico mostra o dia na faixa de cima");
   await page.click("[data-compare=media]");
   await page.waitForSelector("[data-compare=media][aria-checked=true]");
