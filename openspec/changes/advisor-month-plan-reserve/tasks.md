@@ -10,3 +10,8 @@
 ## Depois do merge
 - [ ] Codex: o texto do retrato mudou; gerar e revisar o corpus de novo (`training_allowed` segue falso).
 - [ ] Pessoa: mostrar o plano do mês numa tela (cartão no Início ou nas Dívidas)? Não bloqueia.
+
+## Ajustes depois da sétima revisão do corpus (03/12/2026)
+- [x] Contar as metas "Reserva inicial" e "Colchão financeiro" ou "de segurança".
+- [x] Não prometer a reserva logo depois da primeira dívida quando há outra de juros muito altos.
+- [x] Fazer a seção da reserva de emergência seguir a mesma ordem.

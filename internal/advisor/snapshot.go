@@ -136,7 +136,7 @@ func Snapshot(f Facts) string {
 			fmt.Fprintf(&b, "- Guardando toda a sobra livre (%s/mês, já descontadas as parcelas de dívidas): mínima em %s, ideal em %s\n",
 				brl(e.MonthlySavingCents), finance.Meses(e.MonthsToMin), finance.Meses(e.MonthsToIdeal))
 			if f.Debts.TotalCents > 0 {
-				b.WriteString("- Com dívidas de juros altos, o comum é juntar só uma reserva pequena e quitar essas dívidas antes de completar a reserva\n")
+				b.WriteString("- Com dívida, a ordem é: dívidas de juros muito altos, reserva inicial de 1 mês de gastos, outras dívidas caras e só então a reserva completa (veja o Plano do mês)\n")
 			}
 		} else {
 			b.WriteString("- Hoje não sobra dinheiro no mês, então não dá para formar reserva sem cortar gastos\n")
@@ -356,7 +356,7 @@ func writeMoneyOrder(b *strings.Builder, p finance.MonthPlan) {
 	case missing == 0:
 		fmt.Fprintf(b, "- Reserva inicial (1 mês de gastos, %s): já formada pelas metas de reserva\n", brl(p.StarterCents))
 	case p.TargetFirst:
-		fmt.Fprintf(b, "- A dívida %s cobra %s ao mês: juros muito altos, como o rotativo e o cheque especial. Ela vem antes da reserva inicial (1 mês de gastos, %s; guardado nas metas de reserva: %s). Depois de quitá-la, junte a reserva inicial, só então complete a reserva e invista\n",
+		fmt.Fprintf(b, "- A dívida %s cobra %s ao mês: juros muito altos, como o rotativo e o cheque especial. Ela vem antes da reserva inicial (1 mês de gastos, %s; guardado nas metas de reserva: %s). Depois de quitar as dívidas de juros muito altos, junte a reserva inicial, quite as outras dívidas caras e só então complete a reserva e invista\n",
 			p.Target.Name, RatePct(p.Target.MonthlyRateBP), brl(p.StarterCents), brl(p.StarterSavedCents))
 	default:
 		fmt.Fprintf(b, "- Reserva inicial (1 mês de gastos): meta %s; guardado nas metas de reserva: %s; faltam %s. Ela vem antes do extra na dívida %s, que cobra %s ao mês (abaixo dos juros muito altos do rotativo e do cheque especial)\n",

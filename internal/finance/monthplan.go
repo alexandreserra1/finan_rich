@@ -50,11 +50,13 @@ func StarterReserve(e EmergencyFund, goals []GoalView) Starter {
 	return starter
 }
 
-// isEmergencyGoal: a meta é a reserva de emergência. O app cria "Reserva de emergência" e a
-// pessoa pode renomear; "Reserva do carro" ou "Reserva para viagem" não são colchão.
+// isEmergencyGoal: a meta é a reserva de emergência. O app cria "Reserva de emergência", o plano
+// fala em "reserva inicial" e a pessoa pode renomear. "Reserva do carro" ou "Reserva para viagem"
+// não contam, nem "Colchão" sozinho, que pode ser o de dormir.
 func isEmergencyGoal(name string) bool {
-	n := strings.ToLower(strings.TrimSpace(name))
-	return n == "reserva" || strings.Contains(n, "emerg")
+	n := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(name)), "colchao", "colchão")
+	return n == "reserva" || strings.Contains(n, "emerg") || strings.HasPrefix(n, "reserva inicial") ||
+		strings.HasPrefix(n, "colchão financeiro") || strings.HasPrefix(n, "colchão de segurança") || strings.HasPrefix(n, "colchão de seguranca")
 }
 
 // VeryHighRateBP: a partir de 7% ao mês (700 pontos-base) a dívida é de juros muito altos, como o
