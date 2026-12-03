@@ -18,10 +18,7 @@ func BuildFacts(l domain.Ledger, today time.Time) Facts {
 	insights := finance.Insights(l, today)
 	goals := finance.Goals(l, today)
 	closed := finance.ClosedTotals(l, m, 6) // o mês pela metade distorce a média
-	// A reserva inicial (1 mês de gastos) só se mede com mês fechado: ClosedTotals cai para o mês
-	// corrente na conta nova, e a metade do mês subestima os gastos.
-	starter := finance.StarterReserve(finance.PlanEmergencyFund(finance.RecentTotals(l, m.Prev(), 5), 0), goals)
-	plan := finance.PlanMonth(sum, debts, finance.PendingRecurringExpenses(l, m), insights.RemainingVariableCents, starter)
+	plan := finance.CurrentMonthPlan(l, today)
 	var recent []finance.Totals
 	all := finance.RecentTotals(l, m, 6)
 	for _, t := range all {

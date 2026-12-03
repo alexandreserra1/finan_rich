@@ -111,6 +111,27 @@ function planPanel(v, c) {
     </section>`;
 }
 
+// monthPanel: para onde vai a sobra deste mês (finance.PlanCard, em Go; aqui só desenha).
+function monthPanel(ledger, c) {
+  const p = finance.planCard(ledger, today());
+  if (!p.show) return "";
+  const m = finance.money;
+  return html`<section class="panel month-plan" aria-labelledby="month-plan-title">
+    <div class="panel-head"><div><h2 id="month-plan-title">Plano de ${p.month}</h2><p class="faint small">Calculado pelo app com o que está registrado</p></div></div>
+    <p class="month-lead">${p.headline}</p>
+    ${p.why ? html`<p class="small">${p.why}</p>` : ""}
+    <div class="home-actions">
+      ${p.noIncome ? html`<a class="btn" href="/lancamentos?novo=1">Registrar a renda</a>` : ""}
+      ${p.extraCents > 0 && p.extraCents !== c.extra ? html`<a class="btn" href="${planURL(Math.max(p.extraCents - c.cuts, 0), c.ids)}">Simular com ${m(p.extraCents)} a mais</a>` : ""}
+      ${p.reserveCents > 0 ? html`<a class="btn secondary" href="/metas">Ver a reserva nas metas</a>` : ""}
+    </div>
+    ${p.rows.length ? html`<details class="month-math"><summary>Ver a conta</summary>
+      <dl class="plan-rows">${p.rows.map((r) => html`<div><dt>${r.label}</dt><dd class="num ${r.cents < 0 ? "neg" : ""}">${r.cents < 0 ? "− " : ""}${m(Math.abs(r.cents))}</dd></div>`)}</dl>
+    </details>` : ""}
+    ${p.notes.length ? html`<ul class="month-notes small muted">${p.notes.map((note) => html`<li>${note}</li>`)}</ul>` : ""}
+  </section>`;
+}
+
 // O que vai a mais por mês: o valor digitado mais os cortes marcados no diagnóstico.
 function chosen(ledger, params) {
   const typed = Math.max(0, Number(params.get("extra")) || 0);
@@ -227,6 +248,7 @@ export function render({ ledger, params }) {
   return html`
     ${pageHead("Uma dívida de cada vez.", null, { sub: "Entenda os juros, compare caminhos e escolha seu próximo passo.", actions: newButton })}
     ${cards > 0 ? cardsNotice(cards, m) : ""}
+    ${monthPanel(ledger, c)}
     <section class="debt-cols">
       <div class="debt-side">
         ${startPanel(v, income)}
