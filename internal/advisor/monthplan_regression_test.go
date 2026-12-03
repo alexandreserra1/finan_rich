@@ -127,7 +127,7 @@ func TestRetratoPoeReservaInicialAntesDoExtraEmDividaMenosCara(test *testing.T) 
 func TestRetratoDeixaDividaDeJurosMuitoAltosAntesDaReserva(test *testing.T) {
 	got := Snapshot(BuildFacts(reservaLedger(1450, 40000, 0), reservaDia))
 	for _, want := range []string{
-		"- A dívida Empréstimo cobra 14,50% ao mês: juros muito altos, como o rotativo e o cheque especial. Ela vem antes da reserva inicial (1 mês de gastos, R$ 2.800,00; guardado nas metas de reserva: R$ 0,00). Depois de quitá-la, junte a reserva inicial, só então complete a reserva e invista",
+		"- A dívida Empréstimo cobra 14,50% ao mês: juros muito altos, como o rotativo e o cheque especial. Ela vem antes da reserva inicial (1 mês de gastos, R$ 2.800,00; guardado nas metas de reserva: R$ 0,00). Depois de quitar as dívidas de juros muito altos, junte a reserva inicial, quite as outras dívidas caras e só então complete a reserva e invista",
 		"Orçamento máximo para a prioridade Empréstimo: R$ 4.100,00",
 		"Com dívida, esse dinheiro serve primeiro para quitar a dívida; investir vem depois",
 	} {
@@ -137,6 +137,22 @@ func TestRetratoDeixaDividaDeJurosMuitoAltosAntesDaReserva(test *testing.T) {
 	}
 	if strings.Contains(got, "- Ordem deste mês:") {
 		test.Error("com juros muito altos não há passo de reserva:", got)
+	}
+}
+
+// A seção da reserva de emergência não pode ensinar outra ordem: com juros muito altos, a dívida vem
+// antes de qualquer reserva.
+func TestRetratoNaoMandaJuntarReservaAntesDosJurosMuitoAltos(test *testing.T) {
+	l := reservaLedger(900, 40000, 0)
+	l.Debts = append(l.Debts, domain.Debt{Meta: domain.Meta{ID: "chq", UpdatedAt: 1}, Name: "Cheque especial", BalanceCents: 100000, MonthlyRateBP: 700, MinPaymentCents: 10000})
+	got := Snapshot(BuildFacts(l, reservaDia))
+	for _, proibida := range []string{"juntar só uma reserva pequena e quitar", "Depois de quitá-la"} {
+		if strings.Contains(got, proibida) {
+			test.Errorf("retrato ainda diz %q:\n%s", proibida, got)
+		}
+	}
+	if want := "- Com dívida, a ordem é: dívidas de juros muito altos, reserva inicial de 1 mês de gastos, outras dívidas caras e só então a reserva completa (veja o Plano do mês)"; !strings.Contains(got, want) {
+		test.Errorf("retrato sem a ordem:\n%s", got)
 	}
 }
 

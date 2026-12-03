@@ -32,3 +32,13 @@ juros, sem reservar investimento antes de dívida.
 #### Scenario: Metas que não são a reserva de emergência
 - **WHEN** existem metas como "Reserva do carro" ou "Viagem"
 - **THEN** elas não contam como reserva inicial
+
+#### Scenario: Mais de uma dívida de juros muito altos
+- **WHEN** há duas ou mais dívidas cobrando 7% ao mês ou mais
+- **THEN** o retrato manda a reserva inicial só depois de quitar as dívidas de juros muito altos
+- **AND** a seção da reserva de emergência segue a mesma ordem, sem mandar juntar reserva antes delas
+
+#### Scenario: Nomes da meta de reserva
+- **WHEN** a meta se chama "Reserva inicial", "Colchão financeiro", "Colchão de segurança", "Reserva" ou contém "emergência"
+- **THEN** o que está guardado nela conta para a reserva inicial
+- **AND** metas como "Colchão novo" ou "Reserva do carro" não contam

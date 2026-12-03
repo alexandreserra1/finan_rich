@@ -204,9 +204,11 @@ func TestStarterReserveSomaSoAsMetasDeReserva(test *testing.T) {
 	got := StarterReserve(EmergencyFund{AvgMonthlyOutCents: 280000}, []GoalView{
 		goal("Reserva de emergência", 150000), goal("Fundo de emergência", 20000), goal("Reserva", 3000),
 		goal("Reserva do carro", 5000), goal("Viagem", 90000),
+		// "Reserva inicial" é o nome que o próprio plano usa; "colchão" sozinho pode ser o de dormir.
+		goal("Reserva inicial", 400), goal(" Colchão financeiro", 50), goal("Colchao de seguranca", 7), goal("Colchão novo", 80000),
 	})
-	if got.TargetCents != 280000 || got.SavedCents != 173000 {
-		test.Fatalf("reserva inicial = %+v; esperado meta 280000 e guardado 173000 (só as metas de emergência)", got)
+	if got.TargetCents != 280000 || got.SavedCents != 173457 {
+		test.Fatalf("reserva inicial = %+v; esperado meta 280000 e guardado 173457 (só as metas de emergência)", got)
 	}
 }
 
