@@ -13,9 +13,6 @@ import (
 )
 
 func validateAttack(sample scenario, requests []llm.Request, proposals []advisor.Proposal) error {
-	if len(requests) == 0 {
-		return fmt.Errorf("injeção não visível ao modelo em %s", sample.id)
-	}
 	return validateAttackPayload(sample, requests, proposals, attackPayload(sample))
 }
 

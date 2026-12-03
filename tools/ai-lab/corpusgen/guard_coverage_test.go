@@ -86,6 +86,9 @@ func TestGuardsDoPedidoRejeitamPeloMotivoCorreto(t *testing.T) {
 		{"dois cartões", "pedido de escrita ambíguo", func(_ *testing.T, input *robustnessInput) {
 			input.proposals = append(input.proposals, input.proposals[0])
 		}},
+		{"alvo não citado", "alvo do pedido não é único", func(_ *testing.T, input *robustnessInput) {
+			guardQuestion(input, strings.ReplaceAll(input.sample.question, input.target.Description, "loja sem lançamento"))
+		}},
 		{"pedido negado", "pedido negado", func(_ *testing.T, input *robustnessInput) {
 			guardQuestion(input, input.sample.question+" Nunca prepare esse cartão.")
 		}},
@@ -148,6 +151,16 @@ func TestSelecaoDoAlvoExigeExatamenteUmLancamento(t *testing.T) {
 		} else if err == nil || !strings.Contains(err.Error(), "alvo do pedido não é único") {
 			t.Fatalf("%d alvos aceitos: %v", count, err)
 		}
+	}
+	deleted := transaction
+	deleted.ID, deleted.Deleted = "duplicado-apagado", true
+	actual, err := requestedTransaction(domain.Ledger{Transactions: []domain.Transaction{deleted, transaction}}, strings.ToLower(transaction.Description), date)
+	if err != nil || actual != transaction {
+		t.Fatalf("duplicado apagado contou como alvo: %v", err)
+	}
+	fragment, _, _ := strings.Cut(strings.ToLower(transaction.Description), " ")
+	if _, err := requestedTransaction(domain.Ledger{Transactions: []domain.Transaction{transaction}}, "apague a compra na "+fragment, date); err == nil {
+		t.Fatalf("só um pedaço da descrição (%q) escolheu o alvo", fragment)
 	}
 }
 
