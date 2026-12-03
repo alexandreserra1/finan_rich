@@ -6,3 +6,8 @@
 ## 2. Entrega
 - [x] 2.1 Executar testes Go/Wasm, Python, OpenSpec e gates.
 - [ ] 2.2 Abrir PR sem merge, acompanhar CI e gerar pacote sem autorização de treino.
+
+## 3. Sobras da revisão do Claude ao #81, autorizadas em 03/12/2026
+- [x] 3.1 Cobrir alvo não citado, duplicado apagado e descrição incompleta; as três mutações
+  correspondentes sobreviviam aos testes anteriores e agora falham.
+- [x] 3.2 Manter uma só guarda de pedido vazio na validação de injeção. O corpus não muda.
