@@ -59,7 +59,8 @@ const ours = async (notif) => (await notif.getPending()).notifications.filter((n
 // próprio Android avisa, mesmo offline):
 // - Otávio: cada dívida com vencimento e cada fatura de cartão, dois dias antes, todo mês;
 // - Lia: toda segunda, os achados da semana (se há lançamentos);
-// - Tito: no dia do salário, o balanço das metas (se há metas).
+// - no dia do salário: com dívida, Otávio leva ao plano do mês; sem dívida, Tito faz o balanço
+//   das metas (se há metas).
 // O texto é fixo: a conta de verdade aparece ao abrir (cartão "O que o time viu").
 function teamReminders(ledger) {
   const live = (list) => list.filter((r) => !r.deleted);
@@ -81,10 +82,15 @@ function teamReminders(ledger) {
     out.push({ id: 7300, title: "Lia: os achados da semana", body: "Veja para onde foi o dinheiro e onde dá para guardar.",
       schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true }, extra: { kind: "team", link: "/analise" } }); // weekday 2 = segunda
   }
-  if (live(ledger.goals).length) {
-    const salary = live(ledger.recurring || []).find((r) => r.kind === "entrada" && r.day > 0);
-    out.push({ id: 7301, title: "Tito: balanço das metas", body: "Veja quanto guardar este mês para chegar no prazo de cada meta.",
-      schedule: { on: { day: Math.min(salary?.day || 1, 28), hour: 9, minute: 0 }, allowWhileIdle: true }, extra: { kind: "team", link: "/metas" } });
+  // No dia do salário vai um aviso só: com dívida em aberto, o plano do mês (que já fala da reserva);
+  // sem dívida, o balanço das metas.
+  const salary = live(ledger.recurring || []).find((r) => r.kind === "entrada" && r.day > 0 && !r.paused);
+  const payday = (day, title, body, link) => out.push({ id: 7301, title, body,
+    schedule: { on: { day: Math.min(day, 28), hour: 9, minute: 0 }, allowWhileIdle: true }, extra: { kind: "team", link } });
+  if (salary && live(ledger.debts).some((d) => d.balanceCents > 0)) {
+    payday(salary.day, "Otávio: dia do salário, veja o plano do mês", "Abra a Rich para ver quanto guardar e quanto pagar a mais antes de gastar.", "/dividas");
+  } else if (live(ledger.goals).length) {
+    payday(salary?.day || 1, "Tito: balanço das metas", "Veja quanto guardar este mês para chegar no prazo de cada meta.", "/metas");
   }
   return out;
 }
