@@ -1,6 +1,12 @@
 # Revisão do corpus e correção das causas financeiras
 
 **Estado em 03/12/2026: oitava revisão bloqueada; treino não liberado.**
+Atualização em 04/12: a ferramenta foi corrigida pelo Claude no #90 (`5c1ecc8`),
+preservando as contas; os cinco alvos do laboratório agora explicam a mesma premissa.
+A base usada inclui também #87–#91. O teste distingue explicitamente a base
+redistribuída dos mínimos independentes com os valores recalculados da oitava.
+O novo pacote precisa de seu próprio contexto e conferência; não apaga o blocked abaixo.
+
 A pessoa delegou a decisão de realizar nova revisão. Três agentes independentes
 conferiram o contexto `0f60485f7ec15c933ec89d1443a4b1c01a7fc19e2f0d61dd96f3745d41638e2c`,
 base do app #85 e HEAD `63922d4`. Financeiro: 1 bloqueante/4 avisos; segurança:

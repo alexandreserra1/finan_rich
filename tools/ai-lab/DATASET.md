@@ -8,6 +8,12 @@ cada contrato somente pelo mínimo. A ferramenta e os alvos precisam explicitar 
 Os 107 exemplos continuam sem autorização de treino, apesar dos testes determinísticos
 e da aprovação do código. Os pareceres completos ficam fora do Git; veja ORQUESTRACAO.md.
 
+Em 04/12, após a correção do app #90, os cinco alvos de simulação de dívida passam a
+dizer que a referência sem extra mantém o orçamento original e redistribui parcelas.
+Os números do plano não foram alterados; uma regressão diferencia essa referência de
+MinimumOnly. A geração usa a main com #91 e produz contexto novo, ainda sem aprovação
+especializada/humana. O bloqueio da oitava pertence ao pacote anterior e não é apagado.
+
 ## Histórico: correções após a sétima rodada
 
 O contexto 33aa2d2b

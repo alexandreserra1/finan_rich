@@ -154,13 +154,28 @@ app ou DOCX antigo. Esta atualização documental não exige navegador do app.
   o contexto 0f60485f, HEAD 63922d4, sem modelos nos revisores.
 - [x] 11.2 Consolidar blocked em parallel_agents: financeiro 1/4, segurança 0/6,
   qualidade 1/7; um bloqueante comum sobre a premissa da base de simulação de dívidas.
-- [ ] 11.3 Explicitar na ferramenta do app e no alvo a manutenção do orçamento inicial
+- [x] 11.3 Explicitar na ferramenta do app e no alvo a manutenção do orçamento inicial
   e a redistribuição de parcelas, com regressão independente; não alterar o cálculo.
+  - App corrigido no #90 (`5c1ecc8`). Os cinco alvos foram alinhados na base #91,
+    com teste vermelho/verde e controle de duas dívidas: 12 meses/R$ 2.494,71 na base
+    redistribuída, contra 15 meses/R$ 2.733,20 com mínimos independentes.
 - [ ] 11.4 Regenerar e conferir o contexto após essa correção, sem aprovar treino
   pela passagem de CI ou copiar o veredito de outro hash.
+  - Geração determinística concluída em 12.3; a conferência especializada/humana de
+    12.4 continua pendente e não deve ser fechada só por essa geração.
 - [x] 11.5 Medir a referência auxiliar já instalada, sem treino: Qwen2.5-7B 27/32 e
   Qwen3.5-4B 24/32 critérios do TestEval; needs_review, fontes intactas. Não é avaliação
   reservada nem demonstração de ganho de um adaptador. Veja RESULTADOS.md.
 
 O pedido atual permite avançar em colaboração até o treino, não contornar corpus bloqueado,
 revisão humana, licenças ou avaliação. Formulário antigo permanece preservado.
+
+## 12. Alinhamento após as correções do app, em 04/12/2026
+- [x] 12.1 Usar a main com #87–#91, sem alterar arquivos do app nesta mudança.
+- [x] 12.2 Explicar a premissa nos cinco alvos de dívida, mantendo os números.
+- [x] 12.3 Gerar pacote e contexto novos após testes, sem herdar o veredito da oitava.
+  - Dataset-9n199ah1, pacote corpus-review-eckyb4ki, 107 casos/44/31/32, contexto
+    `fab3d265f03fc955339e4b9161a1669e70db69c4fa5011beacda8644cdfad6e3`.
+    Checks determinísticos aprovados; aguardando revisões, training_allowed false.
+- [ ] 12.4 Concluir a conferência especializada/humana e a avaliação reservada antes
+  de propor atualização de pesos. Não executar nova rodada automaticamente.

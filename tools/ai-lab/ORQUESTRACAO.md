@@ -1,6 +1,10 @@
 # Orquestrador de revisão do corpus
 
 **Última revisão especializada concluída: oitava rodada, bloqueada em 03/12/2026.**
+Em 04/12, o #90 corrigiu a descrição da ferramenta e o laboratório alinhou os cinco
+alvos sobre a main #91. Nova geração não herda a aprovação de segurança nem remove
+o bloqueio histórico. Pareceres para outro contexto continuam pendentes.
+
 Após decisão delegada pela pessoa, os três agentes conferiram o contexto 0f60485f
 (hash completo em review-findings.md), HEAD 63922d4, com #84/#85. Financeiro: 1 bloqueante
 e 4 avisos; segurança: aprovado, 0/6; qualidade: 1/7. Os bloqueantes têm a mesma causa:
