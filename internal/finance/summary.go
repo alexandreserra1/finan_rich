@@ -134,12 +134,13 @@ func summarize(l domain.Ledger, in func(date string) bool) Summary {
 
 // Totals são os totais de um mês.
 type Totals struct {
-	Month         domain.Month `json:"-"`
-	Key           string       `json:"month"` // "2026-10"
-	InCents       int64        `json:"inCents"`
-	OutCents      int64        `json:"outCents"`
-	BalanceCents  int64        `json:"balanceCents"`
-	InvestedCents int64        `json:"investedCents"` // das saídas, quanto foi para Investimentos
+	Month          domain.Month `json:"-"`
+	Key            string       `json:"month"` // "2026-10"
+	InCents        int64        `json:"inCents"`
+	OutCents       int64        `json:"outCents"`
+	BalanceCents   int64        `json:"balanceCents"`
+	InvestedCents  int64        `json:"investedCents"` // das saídas, quanto foi para Investimentos
+	ExtraDebtCents int64        `json:"-"`             // das saídas, dívida paga além das parcelas mínimas
 }
 
 // YearTotals devolve entradas e saídas de cada um dos 12 meses do ano.
@@ -150,6 +151,7 @@ func YearTotals(l domain.Ledger, year int) []Totals {
 		out[i].Key = out[i].Month.Key()
 	}
 	cats := l.CategoryIndex()
+	var debtPaid [12]int64
 	for _, t := range l.Transactions { // soma: a ordem não importa (ActiveTransactions copia e ordena tudo)
 		if t.Deleted {
 			continue
@@ -166,10 +168,26 @@ func YearTotals(l domain.Ledger, year int) []Totals {
 			if cats[t.CategoryID].Bucket == domain.BucketInvestimentos {
 				m.InvestedCents += t.AmountCents
 			}
+			if cats[t.CategoryID].Name == domain.DebtPaymentCategory {
+				debtPaid[d.Month()-1] += t.AmountCents
+			}
+		}
+	}
+	// Sem dívida cadastrada não dá para saber o que é parcela: nada é tratado como extra.
+	// shortcut: usa as parcelas mínimas de hoje para os meses passados; guardar o mínimo de cada
+	// mês se as parcelas passarem a mudar muito.
+	debts := l.ActiveDebts()
+	var minimums int64
+	for _, d := range debts {
+		if d.BalanceCents > 0 {
+			minimums += d.MinPaymentCents
 		}
 	}
 	for i := range out {
 		out[i].BalanceCents = out[i].InCents - out[i].OutCents
+		if len(debts) > 0 {
+			out[i].ExtraDebtCents = max(debtPaid[i]-minimums, 0)
+		}
 	}
 	return out
 }

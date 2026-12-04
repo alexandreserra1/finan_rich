@@ -15,3 +15,6 @@
 - [x] Contar as metas "Reserva inicial" e "Colchão financeiro" ou "de segurança".
 - [x] Não prometer a reserva logo depois da primeira dívida quando há outra de juros muito altos.
 - [x] Fazer a seção da reserva de emergência seguir a mesma ordem.
+
+## Média de gastos da reserva (03/12/2026)
+- [x] Deixar a amortização extra de dívida fora do gasto médio, com teste.
