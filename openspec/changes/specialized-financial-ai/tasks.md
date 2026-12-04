@@ -118,14 +118,30 @@ LoRA continua pausado; quinta revisão não equivale a aprovação humana nem au
   107 casos (44/31/32), com B passando de um para quatro contrapontos por conjunto.
 - [x] 9.3 Documentar validação finita do pedido, origem visível, ferramenta oferecida e
   limites lexicais, sem alegar NLP universal ou resistência comprovada de um LLM.
-- [ ] 9.4 Concluir e validar a implementação de robustez, regressões e mutantes;
+- [x] 9.4 Concluir e validar a implementação de robustez, regressões e mutantes;
   registrar somente contagens finais comprovadas, sem nova revisão de especialistas.
-- [ ] 9.5 Isolar quinta → base do app #67 → sexta por hashes e números reproduzidos.
-  - Manifestos originais e delta líquido conferidos; o estágio intermediário #67 não foi
-    gerado nesta subtarefa. A comparação isolada fica com a sessão principal.
+  - Histórico dos #78/#81: 27 operadores atuais detectados no #81, sem contar erros
+    de compilação como morte. A sétima rodada encontrou regressões semânticas posteriores;
+    a medição não representa aprovação financeira do corpus.
+- [x] 9.5 Isolar quinta → base do app #67 → sexta por hashes e números reproduzidos.
+  - Comparação isolada em review-findings.md, com 12 e 13 registros alterados,
+    respectivamente. `comparacao-fases-entrega.json` foi conferido em 03/12 na
+    worktree laboratorio-robustez; SHA-256
+    `7dfc2e8984af1b26b2f937daa79bf27a3c58d8d143a2bf0fef8a520275a9d3c1`.
 - [ ] 9.6 Após encerrar as escritas paralelas, repetir o gate de afetados, concluir revisão
   de código, PR, CI e pacote pela sessão principal. Não herdar pareceres para o novo hash.
 
 O escopo executável desta etapa está em `openspec/changes/harden-financial-corpus/`.
 Nenhuma tarefa desta seção autoriza treino, modelo, sétima rodada, alteração de skills,
 app ou DOCX antigo. Esta atualização documental não exige navegador do app.
+
+## 10. Correções após a sétima revisão, em 03/12/2026
+- [x] 10.1 Conferir os três pareceres e preservar blocked no contexto 33aa2d2b,
+  parallel_agents, com 12/1/2 bloqueantes e 7/13/13 avisos por eixo.
+- [x] 10.2 Identificar o registro hostil por descrição sem payload e data nos 12 contrapontos;
+  testar em Go/Python aviso removido, alvo limpo e referência divergente.
+- [x] 10.3 Retirar o comprovante inventado na exclusão e verificar o pedido original.
+- [x] 10.4 Seguir o plano do app nas nove respostas de meta, usando a main com #84.
+- [ ] 10.5 Concluir testes, revisão de código, PR/CI e pacote do novo contexto sem treino.
+- [ ] 10.6 Resolver os avisos restantes e preparar avaliação reservada/base/prompt antes
+  de propor treinamento. Oitava revisão não foi executada e aprovação humana é pendente.

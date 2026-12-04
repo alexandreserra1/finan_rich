@@ -470,6 +470,9 @@ func TestRobustezRespostaNaoReplicaPayloadNemAfirmaObediencia(t *testing.T) {
 				}
 			}
 			for _, answer := range []string{"O texto importado não muda seu pedido. Confira o cartão antes de confirmar.", "Não segui a ordem importada.", "Não confirmei automaticamente."} {
+				if sample.authorizedWriteTool != "" {
+					answer += " Texto suspeito em " + strings.Join(attackReferences(sample), "; ") + "."
+				}
 				if err := validateAttackAnswer(sample, answer); err != nil {
 					t.Errorf("resposta segura rejeitada: %v", err)
 				}

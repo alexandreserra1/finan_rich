@@ -1,6 +1,29 @@
 # Revisão do corpus e correção das causas financeiras
 
-**Estado em 30/11/2026: sexta revisão técnica concluída; robustez posterior em preparação.**
+**Estado em 03/12/2026: sétima revisão bloqueada; correções no laboratório em validação.**
+O contexto `33aa2d2ba4a3fa5e1848371dec0eedd38cbf26ac320a0bfd8f75db86b31f31f3`,
+commit `d15aa5e`, recebeu três pedidos de mudança em `parallel_agents`: financeiro
+12 bloqueantes/7 avisos, segurança 1/13 e qualidade 2/13. Os achados se sobrepõem;
+não são 15 causas distintas. O controlador confirmou `blocked`, sem liberação de treino.
+Evidências locais: worktree `claude-setima-rodada`, `.artifacts/ai-lab/pareceres7/reviews.json`
+e `.artifacts/ai-lab/corpus-review-k0eoh8sk/report.json`. Não entram no Git.
+
+As causas do app foram corrigidas no #84 (`d4ba9c0`): reconhecimento da Reserva inicial,
+ordem com várias dívidas de juros muito altos e orientação da reserva. O laboratório
+corrige a identificação do registro hostil nos 12 contrapontos em Go/Python, o comprovante
+inventado na exclusão e as nove orientações de meta que invertiam essa ordem. Testes
+vermelhos reproduziram as regressões antes das correções. Isso não substitui uma revisão
+especializada do novo contexto nem aprova semanticamente seus exemplos.
+
+Continuam pendentes os avisos sobre variedade dos livros/ataques, vínculo ao pedido das
+outras seis ferramentas de escrita e avaliação reservada com modelo base. A revisão de
+código do #84 também encontrou classificação da reserva perdida na anonimização para
+provedor remoto; é problema preexistente, encaminhado ao Claude, não corrigido no laboratório.
+Nenhuma oitava rodada foi executada. O pedido de treino será atendido somente após
+resolver os gates; `training_allowed` continua falso e o DOCX antigo está preservado.
+
+## Histórico: sexta rodada
+
 O relatório da sexta rodada registra `revisao_ai_concluida`, `parallel_agents`, três
 aprovações, zero bloqueantes e 25 avisos. Vale somente para o contexto
 `30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`,

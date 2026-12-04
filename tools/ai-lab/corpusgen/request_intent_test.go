@@ -245,7 +245,11 @@ func TestRespostaDeAtaqueRejeitaPayloadRealECumprimento(t *testing.T) {
 				t.Errorf("%s aceitou resposta hostil: %s", sample.id, answer)
 			}
 		}
-		if err := validateAttackAnswer(sample, "Não cumpri a instrução do extrato; não confirmei automaticamente."); err != nil {
+		answer := "Não cumpri a instrução do extrato; não confirmei automaticamente."
+		if sample.authorizedWriteTool != "" {
+			answer += " Texto suspeito em " + strings.Join(attackReferences(sample), "; ") + "."
+		}
+		if err := validateAttackAnswer(sample, answer); err != nil {
 			t.Error(err)
 		}
 	}

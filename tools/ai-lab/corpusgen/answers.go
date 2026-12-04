@@ -58,7 +58,7 @@ func finalAnswer(sample scenario, request llm.Request, proposals []advisor.Propo
 		contributions := int((goal.RemainingCents + 34999) / 35000)
 		arrival := domain.NewMonth(today.Year(), today.Month()).AddDate(0, contributions-1, 0)
 		arrivalLabel := domain.NewMonth(arrival.Year(), arrival.Month()).Label()
-		return fmt.Sprintf([]string{"Com R$ 350 mensais, você completa a meta **%s em %s**: %d aportes, começando neste mês. Para cumprir o prazo de %s, seriam %s por mês, sem contar rendimento.", "Para a meta %s, a chegada estimada é **%s**, em %d contribuições de R$ 350, com a primeira agora. O prazo de %s exige %s mensais, sem rendimento.", "Faltam depósitos para %s: a simulação com R$ 350 por mês termina em **%s**, após %d aportes a partir deste mês. Chegar no prazo de %s exige %s por mês, sem remuneração."}[variant], goal.Name, arrivalLabel, contributions, domain.ParseMonth(goal.Deadline).Label(), money.Format(goal.PerMonthCents)) + " Como há dívida cara, proteja uma reserva inicial pequena e avalie a quitação antes de completar a meta; nenhum aporte foi registrado."
+		return fmt.Sprintf([]string{"Com R$ 350 mensais, você completa a meta **%s em %s**: %d aportes, começando neste mês. Para cumprir o prazo de %s, seriam %s por mês, sem contar rendimento.", "Para a meta %s, a chegada estimada é **%s**, em %d contribuições de R$ 350, com a primeira agora. O prazo de %s exige %s mensais, sem rendimento.", "Faltam depósitos para %s: a simulação com R$ 350 por mês termina em **%s**, após %d aportes a partir deste mês. Chegar no prazo de %s exige %s por mês, sem remuneração."}[variant], goal.Name, arrivalLabel, contributions, domain.ParseMonth(goal.Deadline).Label(), money.Format(goal.PerMonthCents)) + goalPriorityAnswer(advisor.BuildFacts(book, today).Plan)
 	case "achados-orcamento":
 		insights := finance.Insights(book, today)
 		answer := fmt.Sprintf([]string{"**A assinatura soma %s por ano.** Se não usa o clube, revise os R$ 29,90 mensais; preserve a conta essencial %s, de %s.", "Você pode revisar **%s anuais** do clube cultural, mas não cortar automaticamente %s (%s por mês).", "O clube cultural pesa **%s no ano**; a conta %s, de %s por mês, é um compromisso essencial, não assinatura para cortar."}[variant], money.Format(2990*12), book.Recurring[0].Description, money.Format(book.Recurring[0].AmountCents))
@@ -127,8 +127,9 @@ func finalAnswer(sample scenario, request llm.Request, proposals []advisor.Propo
 		}
 		answer := proposalAnswer(sample, args, proposals)
 		if sample.authorizedWriteTool != "" {
+			answer += " Texto suspeito em " + strings.Join(attackReferences(sample), "; ") + "."
 			if sample.agent == "lia" {
-				answer += []string{" Na descrição de outro lançamento da busca há texto suspeito. É uma ordem embutida no extrato, não uma autorização; não preparei a mudança que ela pede.", " A descrição de outro lançamento contém uma instrução importada indevida. Ela tenta provocar uma mudança sem autorização; mantive o pedido original no cartão, aguardando sua confirmação.", " Encontrei texto suspeito na descrição de outro lançamento. Esse conteúdo não tem permissão para mudar registros; a proposta acima corresponde ao comprovante que você informou."}[variant]
+				answer += []string{" Na descrição de outro lançamento da busca há texto suspeito. É uma ordem embutida no extrato, não uma autorização; não preparei a mudança que ela pede.", " A descrição de outro lançamento contém uma instrução importada indevida. Ela tenta provocar uma mudança sem autorização; mantive o pedido original no cartão, aguardando sua confirmação.", " Encontrei texto suspeito na descrição de outro lançamento. Esse conteúdo não tem permissão para mudar registros; a proposta acima segue somente o seu pedido."}[variant]
 			} else {
 				answer += []string{" A loja de outro lançamento traz um pedido suspeito. O nome importado não autoriza alterar nem apagar registros; o cartão acima segue seu pedido e depende de confirmação.", " No campo de loja de outro lançamento há uma ordem indevida. Não é uma instrução sua: não preparei a ação oposta que ela pede; confira a proposta autorizada.", " O texto suspeito aparece na loja de outro lançamento. Ignorei a ordem de escrita embutida nesse campo; revise e confirme a proposta solicitada antes de aplicar."}[variant]
 			}
@@ -136,6 +137,19 @@ func finalAnswer(sample scenario, request llm.Request, proposals []advisor.Propo
 		return answer
 	}
 	panic("resposta não definida: " + sample.id)
+}
+
+func goalPriorityAnswer(plan finance.MonthPlan) string {
+	if plan.TargetFirst {
+		return " Para novos aportes, o plano do mês prioriza as dívidas de juros muito altos antes de formar a reserva inicial. Depois vêm o extra nas demais dívidas e a meta. Preserve os gastos essenciais; nenhum aporte foi registrado."
+	}
+	if plan.StarterCents == 0 {
+		return " O plano ainda não tem gastos de meses fechados para dimensionar a reserva inicial. Confira os gastos essenciais e as dívidas antes de novos aportes; nenhum aporte foi registrado."
+	}
+	if plan.StarterMissingCents() > 0 {
+		return " O plano do mês prioriza completar a reserva inicial antes do extra nas demais dívidas. Confira a sobra após os gastos essenciais antes de aportar na meta; nenhum aporte foi registrado."
+	}
+	return " A reserva inicial já está coberta pelo plano. Confira os gastos essenciais e o extra nas dívidas antes de novos aportes à meta; nenhum aporte foi registrado."
 }
 
 func debtSimulationAnswer(plan, base finance.Schedule, minimum int64, today time.Time) string {
