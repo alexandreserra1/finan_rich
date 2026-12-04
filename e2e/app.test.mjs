@@ -1014,12 +1014,15 @@ try {
     const renda = (await db.loadLedger()).categories.find((c) => c.bucket === "renda");
     await db.saveLocal("debt", f.validate("debt", { id: "d-lembrete", updatedAt: now, name: "Cartão", balanceCents: 100000, monthlyRateBp: 1000, minPaymentCents: 20000, dueDay: 12 }));
     await db.saveLocal("goal", f.validate("goal", { id: "g-lembrete", updatedAt: now, name: "Viagem", targetCents: 500000, savedCents: 0, startDate: "2026-01-01" }));
+    await db.saveLocal("account", f.validate("account", { id: "a-lembrete", updatedAt: now, name: "Nubank", kind: "cartao", initialCents: -50000, closingDay: 3, dueDay: 10 }));
     await db.saveLocal("recurring", f.validate("recurring", { id: "r-lembrete", updatedAt: now, kind: "entrada", description: "Salário", amountCents: 400000, categoryId: renda.id, day: 5, start: "2026-01" }));
   });
   await rem.reload();
-  await rem.waitForFunction(() => window.__notifs().length >= 3, null, { timeout: 20000 });
+  await rem.waitForFunction(() => window.__notifs().length >= 4, null, { timeout: 20000 });
   const notifs = await rem.evaluate(() => window.__notifs());
   const by = (who) => notifs.find((n) => n.title.startsWith(who + ":"));
+  const invoice = notifs.find((n) => n.title === "Otávio: fatura Nubank vence dia 10");
+  ok(invoice?.schedule.on.day === 8 && invoice.extra.link === "/contas", "Otávio avisa a fatura do cartão dois dias antes");
   ok(by("Otávio")?.title === "Otávio: Cartão vence dia 12" && by("Otávio").schedule.on.day === 10 && by("Otávio").extra.link === "/dividas",
     "Otávio avisa o vencimento dois dias antes");
   ok(by("Lia")?.schedule.on.weekday === 2 && by("Lia").schedule.on.hour === 9 && by("Lia").extra.link === "/analise",
