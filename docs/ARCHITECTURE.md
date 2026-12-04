@@ -497,7 +497,7 @@ Arquivos do navegador (`static/`):
 | `vendor/pdfjs/` | pdf.js 6.3 (Mozilla, Apache-2.0), build legacy, embutido para funcionar offline. |
 | `js/pages/goals.js` | Metas: criar, editar, apagar; cartões de progresso (também usados no painel). |
 | `js/notes-save.js` | Salva uma resposta do consultor como nota e grava o que ele propôs (depois do toque no botão). |
-| `js/native.js` | Só no app do celular: leitor de QR e lembretes do time (vencimentos, achados da semana, balanço das metas). Os lembretes não pedem alarme exato, e sem a permissão de notificação ficam desligados (o app pede uma vez; ligar nos Ajustes pede de novo). |
+| `js/native.js` | Só no app do celular: leitor de QR e lembretes do time (vencimentos de dívidas e faturas, achados da semana, plano do mês ou balanço das metas no dia do salário). Os lembretes não pedem alarme exato, e sem a permissão de notificação ficam desligados (o app pede uma vez; ligar nos Ajustes pede de novo). |
 | `js/exporter.js` | Entrega o arquivo gerado: download no navegador; no app do celular, salva e abre o menu de compartilhar (plugins Filesystem e Share do Capacitor). |
 | `js/pages/advisor.js` | Consultor, no computador, no app e no site: o time, a conversa pela `/api/chat` (no app, também pela nuvem ou dentro do celular), os cartões de confirmar e "Os números do app". |
 | `js/pages/device.js` | Só no app do celular: Ajustes (pareamento, QR, lembretes). |

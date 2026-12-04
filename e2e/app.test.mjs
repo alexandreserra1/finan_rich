@@ -1027,11 +1027,34 @@ try {
     "Otávio avisa o vencimento dois dias antes");
   ok(by("Lia")?.schedule.on.weekday === 2 && by("Lia").schedule.on.hour === 9 && by("Lia").extra.link === "/analise",
     "Lia avisa toda segunda, às 9h, e leva à Análise");
-  ok(by("Tito")?.schedule.on.day === 5 && by("Tito").extra.link === "/metas", "Tito faz o balanço das metas no dia do salário");
+  // Com dívida em aberto, o dia do salário leva ao plano do mês, num aviso só.
+  const payday = notifs.filter((n) => n.id === 7301);
+  ok(payday.length === 1 && payday[0].title === "Otávio: dia do salário, veja o plano do mês" && payday[0].schedule.on.day === 5 && payday[0].extra.link === "/dividas" && !by("Tito"),
+    "com dívida, o aviso do dia do salário abre o plano do mês");
   ok(notifs.every((n) => n.isExactNotification === false), "os lembretes não pedem alarme exato (o Android abriria a tela de alarmes sem explicação)");
   await rem.evaluate(() => window.__tap({ notification: { extra: { link: "/metas" } } }));
   await rem.waitForFunction(() => location.pathname === "/metas");
   ok(true, "tocar na notificação abre a tela certa");
+  // Dívida quitada: o dia do salário volta a ser o balanço das metas.
+  await rem.evaluate(async () => {
+    const db = await import("/static/js/db.js");
+    const f = await import("/static/js/finance.js");
+    const debt = (await db.loadLedger()).debts.find((d) => d.id === "d-lembrete");
+    await db.saveLocal("debt", f.validate("debt", { ...debt, balanceCents: 0, updatedAt: Date.now() }));
+  });
+  await rem.reload();
+  await rem.waitForFunction(() => window.__notifs().some((n) => n.id === 7301 && n.title.startsWith("Tito:") && n.extra.link === "/metas" && n.schedule.on.day === 5), null, { timeout: 20000 });
+  ok(true, "sem dívida, Tito faz o balanço das metas no dia do salário");
+  // O app fica aberto em segundo plano e o dia do salário chega: ao voltar (é o que o toque no
+  // aviso faz), o salário recorrente entra sem precisar fechar o app.
+  const nextPayday = await rem.evaluate(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 6, 12).getTime(); });
+  const salaryId = await rem.evaluate((t) => { const d = new Date(t); return `rec-r-lembrete-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }, nextPayday);
+  const hasSalary = () => rem.evaluate(async (id) => (await (await import("/static/js/db.js")).loadLedger()).transactions.some((t) => t.id === id && !t.deleted), salaryId);
+  ok(!(await hasSalary()), "antes do dia, o salário do mês que vem ainda não existe");
+  await rem.clock.setFixedTime(new Date(nextPayday));
+  await rem.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  for (let i = 0; i < 40 && !(await hasSalary()); i++) await rem.waitForTimeout(250);
+  ok(await hasSalary(), "ao voltar para o app no dia, o salário recorrente entra");
   await rem.evaluate(async () => (await import("/static/js/native.js")).setRemindersEnabled(false));
   ok((await rem.evaluate(() => window.__notifs())).length === 0, "desligar os lembretes cancela os do time também");
   await remCtx.close();
