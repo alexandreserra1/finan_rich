@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/alexandreserra1/finan_rich/internal/domain"
+	"github.com/alexandreserra1/finan_rich/internal/finance"
 	"github.com/alexandreserra1/finan_rich/internal/importer"
 )
 
@@ -151,6 +152,7 @@ func Anonymize(l domain.Ledger) (domain.Ledger, *Anonymizer) {
 	for i, g := range l.Goals {
 		al := fmt.Sprintf("Meta %d", i+1)
 		a.named(g.ID, "name", g.Name, al)
+		g.Reserve = finance.IsEmergencyGoal(g.Name)
 		g.Name = al
 		out.Goals = append(out.Goals, g)
 	}

@@ -43,17 +43,17 @@ func (p MonthPlan) StarterMissingCents() int64 { return max(p.StarterCents-p.Sta
 func StarterReserve(e EmergencyFund, goals []GoalView) Starter {
 	starter := Starter{TargetCents: e.AvgMonthlyOutCents}
 	for _, g := range goals {
-		if isEmergencyGoal(g.Name) {
+		if g.Reserve || IsEmergencyGoal(g.Name) {
 			starter.SavedCents += g.ProgressCents
 		}
 	}
 	return starter
 }
 
-// isEmergencyGoal: a meta é a reserva de emergência. O app cria "Reserva de emergência", o plano
+// IsEmergencyGoal: a meta é a reserva de emergência. O app cria "Reserva de emergência", o plano
 // fala em "reserva inicial" e a pessoa pode renomear. "Reserva do carro" ou "Reserva para viagem"
 // não contam, nem "Colchão" sozinho, que pode ser o de dormir.
-func isEmergencyGoal(name string) bool {
+func IsEmergencyGoal(name string) bool {
 	n := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(name)), "colchao", "colchão")
 	return n == "reserva" || strings.Contains(n, "emerg") || strings.HasPrefix(n, "reserva inicial") ||
 		strings.HasPrefix(n, "colchão financeiro") || strings.HasPrefix(n, "colchão de segurança") || strings.HasPrefix(n, "colchão de seguranca")
