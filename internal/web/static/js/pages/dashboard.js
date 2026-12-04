@@ -78,7 +78,8 @@ export function render(ctx) {
         <div><h3>Estimativa de orçamento</h3>
           ${home.estimateAvailable ? html`<strong class="home-estimate-value ${home.freeCents < 0 ? "neg" : ""}">${money(home.freeCents)}</strong>
             <p>${home.freeCents < 0 ? "O orçamento estimado já ficou negativo." : html`Referência por dia: <b>${money(home.perDayCents)}</b> até o fim do mês.`}</p>`
-            : html`<p class="home-estimate-unavailable">Sem estimativa por enquanto</p><p>${home.estimateReason}</p>`}
+            : html`<p class="home-estimate-unavailable">Sem estimativa por enquanto</p><p>${home.estimateReason}</p>
+              ${ledger.debts.some((debt) => !debt.deleted && debt.balanceCents > 0) ? html`<p><a href="/dividas">Ver o plano deste mês em Dívidas ${ARROW}</a></p>` : ""}`}
           <p class="small muted">Estimativa com os registros disponíveis. Dados que faltam mudam o resultado.</p>
         </div>
         <details class="home-explanation"><summary>Como calculamos</summary>

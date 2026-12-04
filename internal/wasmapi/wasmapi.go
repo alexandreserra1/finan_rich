@@ -294,6 +294,15 @@ func Home(ledgerJSON, today string) string {
 	return reply(finance.Home(ledger, date), nil)
 }
 
+// PlanCard é o plano deste mês na tela de Dívidas (para onde vai a sobra).
+func PlanCard(ledgerJSON, today string) string {
+	l, day, err := planInput(ledgerJSON, today)
+	if err != nil {
+		return reply(nil, err)
+	}
+	return reply(finance.PlanCard(l, day), nil)
+}
+
 // Diagnose é o diagnóstico das dívidas (o que mais custa e onde guardar).
 func Diagnose(ledgerJSON, today string) string {
 	l, day, err := planInput(ledgerJSON, today)
