@@ -1,6 +1,14 @@
 # Preparação do piloto LoRA no Mac
 
-**Atualização em 03/12/2026:** a sétima revisão também terminou `blocked`, no contexto
+**Atualização em 03/12/2026:** a oitava revisão terminou `blocked` no contexto 0f60485f,
+com um bloqueante comum aos eixos financeiro e qualidade: a comparação "só o mínimo"
+omite a redistribuição das parcelas liberadas. Não treinar para reproduzir essa premissa
+incompleta. Há uma medição auxiliar dos modelos já instalados, sem atualização de pesos;
+isso não é aprovação do dataset nem avaliação reservada final.
+
+## Histórico: pedido e sétima revisão
+
+A sétima revisão também terminou `blocked`, no contexto
 33aa2d2b, com três pedidos de mudança em `parallel_agents`. O pedido atual da pessoa é
 evoluir até um treino em colaboração com o Claude; as correções e a avaliação base/prompt
 vêm primeiro. Não alterar `training_allowed` para contornar exemplos incorretos ou tratar
