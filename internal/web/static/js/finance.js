@@ -53,6 +53,7 @@ export const alerts = (ledger, day, bank = []) => unwrap(window.finan.alerts(JSO
 export const insights = (ledger, day) => unwrap(window.finan.insights(JSON.stringify(ledger), day));
 export const home = (ledger, day) => unwrap(window.finan.home(JSON.stringify(ledger), day));
 // diagnose: o que mais custa nas dívidas, onde dá para guardar e o efeito de cada corte.
+export const planCard = (ledger, day) => unwrap(window.finan.planCard(JSON.stringify(ledger), day));
 export const diagnose = (ledger, day) => unwrap(window.finan.diagnose(JSON.stringify(ledger), day));
 // canDeleteCategory lança o erro se a categoria ainda tem lançamentos, recorrentes ou metas.
 export const canDeleteCategory = (ledger, id) => unwrap(window.finan.canDeleteCategory(JSON.stringify(ledger), id));

@@ -149,7 +149,39 @@ try {
   s = await open();
   ok(s.v.plan.months === 1 && s.lead.startsWith("Pagando R$ 200,00 por mês, você quita Parcela da loja em 1 mês") && s.months === 1 && s.v.plan.interestCents === 0, `uma dívida só, acaba no 1º mês, sem juros: ${s.lead}`);
 
-  // 6. Jornada inteira: extrato pelo Open Finance → dívidas → diagnóstico → cortes.
+  // 6. Plano deste mês: sem renda ele pede a renda; com renda diz quanto pagar a mais, sem passar
+  // do saldo, e o botão leva o valor para a simulação. A renda é do dia 1º, para valer em qualquer dia.
+  await setDebts([{ name: "Cartão", balanceCents: 320000, monthlyRateBp: 1290, minPaymentCents: 48000 }]);
+  const monthCard = async () => (await page.textContent(".month-plan")).replace(/\s+/g, " ").trim();
+  await open();
+  ok((await monthCard()).includes("Falta a renda deste mês") && (await page.locator('.month-plan a[href="/lancamentos?novo=entrada"]').count()) === 1, `sem renda: ${(await monthCard()).slice(0, 110)}…`);
+  await page.click('.month-plan a[href="/lancamentos?novo=entrada"]');
+  await page.waitForSelector('input[name="amount"]', { state: "visible" });
+  const opened = await page.evaluate(() => { const f = document.querySelector('input[name="amount"]').form; return `${f.elements.kind.value} ${f.querySelector('[data-kind="entrada"]').getAttribute("aria-checked")} ${f.elements.category_id.selectedOptions[0]?.textContent.trim()}`; });
+  ok(opened.startsWith("entrada true") && opened.includes("Renda"), `"Registrar a renda" abre o lançamento já em Entrada: ${opened}`);
+  const today1 = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  const income = { id: "renda-plano", updatedAt: Date.now(), kind: "entrada", description: "Salário", amountCents: 500000, categoryId: "padrao-salario", date: today1 };
+  const sent = await sync([{ type: "transaction", record: income }]);
+  ok(sent.ok, `renda do mês enviada (${sent.status})`);
+  await open();
+  await page.waitForSelector(".month-plan .month-math");
+  // Livre: 5.000,00 - 480,00 de mínimo = 4.520,00. Para quitar faltam 3.612,80 - 480,00 = 3.132,80.
+  const card = await monthCard();
+  ok(card.includes("Pague R$ 3.132,80 a mais em Cartão, o que falta para quitá-la pela estimativa.") && card.includes("Depois disso ainda sobram R$ 1.387,20.") && card.includes("juros muito altos"), `plano do mês: ${card.slice(0, 170)}…`);
+  await page.click(".month-math summary");
+  const math = (await page.textContent(".month-math")).replace(/\s+/g, " ");
+  ok(math.includes("Sobra livre do mês") && math.includes("R$ 4.520,00") && math.includes("− R$ 480,00"), `a conta aparece: ${math.trim()}`);
+  await page.click(".month-plan a:has-text('Simular com R$ 3.132,80 a mais')");
+  await page.waitForURL(/extra=313280/);
+  await page.waitForFunction(() => document.querySelector('.debt-plan input[name="extra"]')?.value === "3132,80");
+  ok((await page.locator(".month-plan a:has-text('Simular com')").count()) === 0 && (await page.textContent(".plan-lead")).includes("1 mês"), "o botão leva o valor para a simulação e some depois de aplicado");
+  await page.goto(`${B}/`);
+  await page.click(".home-estimate a:has-text('Ver o plano deste mês em Dívidas')");
+  await page.waitForSelector(".month-plan");
+  ok(true, "o Início leva ao plano do mês quando há dívida");
+  await sync([{ type: "transaction", record: { ...income, updatedAt: Date.now() + 1, deleted: true } }]);
+
+  // 7. Jornada inteira: extrato pelo Open Finance → dívidas → diagnóstico → cortes.
   await page.goto(`${B}/configuracoes`);
   await page.fill("#open-finance input[name=client_id]", "id");
   await page.fill("#open-finance input[name=client_secret]", "segredo");

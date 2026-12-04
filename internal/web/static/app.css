@@ -1021,6 +1021,14 @@ input[type="date"] { color-scheme: inherit; }
 .debt-plan .panel-head { margin-bottom: 0; }
 .debt-plan > p, .debt-plan > .notice { margin: 0; }
 .plan-lead { margin: 0; padding: 16px; border-radius: 10px; background: var(--lilac); color: var(--primary-hi); font-size: 14px; line-height: 1.6; text-wrap: pretty; }
+/* Plano deste mês (Dívidas): a frase em destaque, a conta recolhida e os avisos em letra menor. */
+.month-lead { margin: 0; padding: 16px; border-radius: 10px; background: var(--lilac); color: var(--primary-hi); font-size: 17px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.month-plan > p:not(.month-lead) { margin: 12px 0 0; }
+.month-plan .home-actions { margin-top: 12px; }
+.month-plan .home-actions:empty { display: none; }
+.month-math { margin-top: 12px; }
+.month-math .plan-rows > div:last-child { font-weight: 700; }
+.month-notes { margin: 12px 0 0; padding-left: 18px; line-height: 1.55; }
 .debt-plan .plan-lead b { color: inherit; }
 .cards.metricgrid.plan-figs { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .plan-rows { margin: 0; }
