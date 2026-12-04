@@ -154,7 +154,11 @@ try {
   await setDebts([{ name: "Cartão", balanceCents: 320000, monthlyRateBp: 1290, minPaymentCents: 48000 }]);
   const monthCard = async () => (await page.textContent(".month-plan")).replace(/\s+/g, " ").trim();
   await open();
-  ok((await monthCard()).includes("Falta a renda deste mês") && (await page.locator('.month-plan a[href="/lancamentos?novo=1"]').count()) === 1, `sem renda: ${(await monthCard()).slice(0, 110)}…`);
+  ok((await monthCard()).includes("Falta a renda deste mês") && (await page.locator('.month-plan a[href="/lancamentos?novo=entrada"]').count()) === 1, `sem renda: ${(await monthCard()).slice(0, 110)}…`);
+  await page.click('.month-plan a[href="/lancamentos?novo=entrada"]');
+  await page.waitForSelector('input[name="amount"]', { state: "visible" });
+  const opened = await page.evaluate(() => { const f = document.querySelector('input[name="amount"]').form; return `${f.elements.kind.value} ${f.querySelector('[data-kind="entrada"]').getAttribute("aria-checked")} ${f.elements.category_id.selectedOptions[0]?.textContent.trim()}`; });
+  ok(opened.startsWith("entrada true") && opened.includes("Renda"), `"Registrar a renda" abre o lançamento já em Entrada: ${opened}`);
   const today1 = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
   const income = { id: "renda-plano", updatedAt: Date.now(), kind: "entrada", description: "Salário", amountCents: 500000, categoryId: "padrao-salario", date: today1 };
   const sent = await sync([{ type: "transaction", record: income }]);

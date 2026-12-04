@@ -121,7 +121,7 @@ function monthPanel(ledger, c) {
     <p class="month-lead">${p.headline}</p>
     ${p.why ? html`<p class="small">${p.why}</p>` : ""}
     <div class="home-actions">
-      ${p.noIncome ? html`<a class="btn" href="/lancamentos?novo=1">Registrar a renda</a>` : ""}
+      ${p.noIncome ? html`<a class="btn" href="/lancamentos?novo=entrada">Registrar a renda</a>` : ""}
       ${p.extraCents > 0 && p.extraCents !== c.extra ? html`<a class="btn" href="${planURL(Math.max(p.extraCents - c.cuts, 0), c.ids)}">Simular com ${m(p.extraCents)} a mais</a>` : ""}
       ${p.reserveCents > 0 ? html`<a class="btn secondary" href="/metas">Ver a reserva nas metas</a>` : ""}
     </div>

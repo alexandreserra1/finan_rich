@@ -281,6 +281,7 @@ export function bind(root, ctx) {
   }
   form.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => { setKind(form, b.dataset.kind); suggest(); }));
   filterCategories(form);
+  if (ctx.params.get("novo") === "entrada") setKind(form, "entrada");
 
   // Clique (ou Enter) numa linha, ou o lápis, abre a edição; o botão da lixeira apaga.
   root.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => open(ctx.ledger.transactions.find((x) => x.id === b.dataset.open), b)));
