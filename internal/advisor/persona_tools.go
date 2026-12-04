@@ -23,7 +23,7 @@ import (
 
 func teamTools() []llm.Tool {
 	return []llm.Tool{
-		tool("simular_dividas", "Simula pagar as dívidas com um valor a mais por mês: ordem de pagamento, mês em que fica livre de todas e juros no caminho, comparando com pagar só o mínimo e com a outra ordem. Use para \"e se eu pagar X a mais?\" ou \"qual pagar primeiro?\".",
+		tool("simular_dividas", "Simula pagar as dívidas com um valor a mais por mês: ordem de pagamento, mês em que fica livre de todas e juros no caminho, comparando sem o valor a mais e com a outra ordem. Use para \"e se eu pagar X a mais?\" ou \"qual pagar primeiro?\".",
 			`{"type":"object","properties":{
 				"valor_extra":{"type":"string","description":"quanto a mais por mês, em reais; padrão 0"},
 				"ordem":{"type":"string","description":"\"maior juros\" (padrão, economiza mais) ou \"menor saldo\" (vitórias rápidas)"}}}`),
@@ -98,7 +98,12 @@ func (t *Tools) simulateDebts(extra, order string) string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "Ordem (%s): %s.\n", name[avalanche], strings.Join(plan.Names, " → "))
-	fmt.Fprintf(&b, "Só o mínimo (%s por mês): %s.\n", money.Format(mins), describe(base))
+	// A base mantém o total dos mínimos: com mais de uma dívida, isso é mais do que "só o mínimo".
+	label := "Só o mínimo (" + money.Format(mins) + " por mês)"
+	if len(debts) > 1 {
+		label = "Sem valor a mais, mantendo " + money.Format(mins) + " por mês até o fim (a parcela da dívida quitada passa para a próxima)"
+	}
+	fmt.Fprintf(&b, "%s: %s.\n", label, describe(base))
 	if x > 0 {
 		fmt.Fprintf(&b, "Pagando %s por mês (mínimos + %s a mais).\n", money.Format(mins+x), money.Format(x))
 		fmt.Fprintf(&b, "Com %s a mais: %s.\n", money.Format(x), describe(plan))
