@@ -252,8 +252,10 @@ A versão do app fica em `mobile/android/app/version.properties`: o workflow de 
   do computador (`http://…/parear?codigo=…`) e conecta. Sem bibliotecas fechadas (veja
   [LICENSES.md](LICENSES.md)).
 - **Lembretes do time**: `@capacitor/local-notifications` agenda, às 9h, o Otávio 2 dias antes
-  do vencimento de cada dívida (todo mês), a Lia toda segunda (se há lançamentos) e o Tito
-  no dia do salário (se há metas). É o próprio Android/iOS que avisa, então funciona sem
+  do vencimento de cada dívida e de cada fatura de cartão (todo mês), a Lia toda segunda (se há
+  lançamentos) e, no dia do salário, um aviso só: com dívida em aberto e o salário cadastrado como
+  recorrência, o Otávio leva ao plano do mês; sem dívida, o Tito faz o balanço das metas (se há
+  metas). É o próprio Android/iOS que avisa, então funciona sem
   internet; o texto é fixo e a conta aparece ao abrir. Tocar no lembrete abre a tela dele.
   Liga e desliga em Ajustes do app (`js/native.js`).
 - **Open Finance** (Ajustes do app → *Open Finance*): lançamentos direto do banco pelo Meu

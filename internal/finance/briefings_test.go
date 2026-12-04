@@ -53,7 +53,7 @@ func TestBriefings(t *testing.T) {
 		t.Errorf("ordem = %v", order)
 	}
 	for agent, want := range map[string][]string{
-		"otavio": {"Cartão primeiro: 10,00% ao mês (R$ 100,00 de juros por mês)", "Só no mínimo, fica livre de todas em 7 meses (maio de 2027)"},
+		"otavio": {"Cartão primeiro: 10,00% ao mês (R$ 100,00 de juros por mês)", "Mantendo R$ 400,00 por mês (a parcela da quitada passa para a próxima), fica livre de todas em 7 meses (maio de 2027)"},
 		"tito":   {"Viagem: guarde R$ 1.000,00 por mês até março de 2027", "Notebook: o prazo passou e faltam R$ 2.000,00"},
 		"lia":    {"Restaurantes: R$ 1.200,00 este mês, 140% acima da média"},
 	} {

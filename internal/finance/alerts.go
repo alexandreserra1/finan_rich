@@ -130,6 +130,8 @@ func allAlerts(l domain.Ledger, today time.Time) []Alert {
 		}
 	}
 
+	out = append(out, invoiceAlerts(l, day)...)
+
 	s := Summarize(current, l)
 	if s.InCents > 0 {
 		for _, b := range s.Buckets {

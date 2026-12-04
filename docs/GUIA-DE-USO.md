@@ -19,7 +19,8 @@ números reais. Seus dados ficam num arquivo no seu PC, sem conta e sem nuvem.
   os aparelhos (o aviso volta se a situação mudar). Cada aviso e cada resumo do time tem
   "Perguntar para ...": abre o Consultor com quem avisou e a pergunta já escrita (as de
   vencimento, dívida, metas e gastos o app responde sozinho, sem IA). No app do celular, lembretes mesmo sem
-  internet: Otávio antes de cada vencimento, Lia toda segunda e Tito no dia do salário.
+  internet: Otávio antes de cada vencimento (dívidas e faturas), Lia toda segunda e, no dia do
+  salário, o plano do mês (com dívida em aberto) ou o balanço das metas.
 - **Lançamentos** por categoria, com *Repetir todo mês* (salário, aluguel, assinaturas entram
   sozinhos), *Copiar do mês anterior* e busca com filtros (texto sem ligar para acento,
   categoria, tipo, faixa de valor, um mês ou todos) que soma o que achou.

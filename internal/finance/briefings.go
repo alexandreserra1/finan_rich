@@ -73,7 +73,15 @@ func debtLines(l domain.Ledger, today time.Time) []string {
 		for range s.Months {
 			end = end.Next()
 		}
-		lines = append(lines, fmt.Sprintf("Só no mínimo, fica livre de todas em %s (%s), com %s de juros.", Meses(s.Months), end.Label(), money.Format(s.InterestCents)))
+		lead := "Só no mínimo"
+		if len(debts) > 1 { // a conta mantém o total: a parcela da quitada segue pagando as outras
+			var total int64
+			for _, d := range debts {
+				total += d.MinPaymentCents
+			}
+			lead = "Mantendo " + money.Format(total) + " por mês (a parcela da quitada passa para a próxima)"
+		}
+		lines = append(lines, fmt.Sprintf("%s, fica livre de todas em %s (%s), com %s de juros.", lead, Meses(s.Months), end.Label(), money.Format(s.InterestCents)))
 	} else {
 		lines = append(lines, "Só no mínimo, as dívidas não acabam: a parcela não cobre os juros.")
 	}

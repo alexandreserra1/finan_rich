@@ -47,3 +47,13 @@ juros, sem reservar investimento antes de dívida.
 - **WHEN** um mês fechado tem pagamento de dívida acima da soma das parcelas mínimas das dívidas cadastradas em aberto
 - **THEN** o que passa das parcelas não entra no gasto médio usado na reserva
 - **AND** sem nenhuma dívida cadastrada, todo o pagamento continua contando como gasto
+
+#### Scenario: Nomes trocados por apelidos
+- **WHEN** o retrato é montado para uma IA de fora do aparelho, com os nomes das metas trocados por apelidos
+- **THEN** o que está guardado na meta de reserva continua contando
+- **AND** o nome real da meta não sai do aparelho
+
+#### Scenario: Base da simulação com várias dívidas
+- **WHEN** a simulação ou o resumo do time compara com seguir sem valor a mais e há duas ou mais dívidas
+- **THEN** o texto diz que o total dos mínimos é mantido e que a parcela da dívida quitada passa para a próxima
+- **AND** só chama de "só o mínimo" quando há uma dívida

@@ -288,13 +288,24 @@ bell.mount({
 // lançamento não duplica.
 async function applyRecurring() {
   const due = finance.recurringDue(ledger, today());
-  if (!due.length) return;
+  if (!due.length) return 0;
   const stamp = sync.stamp(0);
   const items = due.map((t) => ({ type: "transaction", record: finance.validate("transaction", { ...t, updatedAt: stamp }) }));
   await db.saveManyLocal(items);
   for (const { record } of items) upsert(ledger.transactions, record);
   sync.soon();
+  return items.length;
 }
+
+// Voltar para a Rich aberta em segundo plano (inclusive pelo toque num lembrete): o dia pode ter
+// virado, então as recorrências vencidas entram e a tela e o sininho se atualizam.
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !ledger || (device.isSite && !signedIn)) return;
+  const added = await applyRecurring().catch(() => 0);
+  // Com uma janela aberta, não redesenha: perderia o que a pessoa está digitando.
+  if (added && !root?.querySelector(".modal:not([hidden])")) render();
+  else refreshBell();
+});
 
 async function reloadAndRender(message) {
   await load();
