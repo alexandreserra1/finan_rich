@@ -39,7 +39,7 @@ func TestSimulateDebtsTool(t *testing.T) {
 	for _, want := range []string{
 		"Ordem (maior juros primeiro): Cartão → Empréstimo",
 		"Pagando R$ 600,00 por mês (mínimos + R$ 200,00 a mais)",
-		"Só o mínimo (R$ 400,00 por mês): livre em 7 meses (maio de 2027)",
+		"Sem valor a mais, mantendo R$ 400,00 por mês até o fim (a parcela da dívida quitada passa para a próxima): livre em 7 meses (maio de 2027)",
 		"Com R$ 200,00 a mais: livre em 4 meses (fevereiro de 2027)", "sai 3 meses antes",
 	} {
 		if !strings.Contains(got, want) {

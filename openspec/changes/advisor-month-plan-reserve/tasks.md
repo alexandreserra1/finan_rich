@@ -19,3 +19,4 @@
 ## Média de gastos da reserva (03/12/2026)
 - [x] Deixar a amortização extra de dívida fora do gasto médio, com teste.
 - [x] Manter a reserva reconhecida quando o anonimizador troca o nome da meta (achado do Codex no #86).
+- [x] Dizer que a base da simulação mantém o total dos mínimos (achado da oitava revisão do corpus).
