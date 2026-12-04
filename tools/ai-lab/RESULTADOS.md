@@ -77,3 +77,33 @@ de pico, repetições e casos adversariais, com metas definidas antes da próxim
 
 RAG e fine-tuning seguem pendentes. Uma aprovação futura exige demonstrar ganho contra
 essa referência e fechar os itens abertos da [arquitetura](../../openspec/changes/specialized-financial-ai/design.md).
+
+## Medição auxiliar em 03/12/2026
+
+Executada em macOS ARM64 com 16 GiB, HEAD `63922d4`, base do app #85 (`1f87c88`).
+Ollama somente em localhost, nuvem desabilitada, um modelo carregado por vez. Os modelos
+já estavam instalados: digests conferidos com `models.json`, licença Apache presente
+nos metadados locais e seu hash registrado no relatório. Não houve
+download de pesos, alteração do provedor do app, treino ou publicação.
+
+| Modelo local | Critérios do TestEval | Casos com falha | Tempo da avaliação | Memória residente observada no smoke |
+|---|---:|---:|---:|---:|
+| Qwen2.5-7B-Instruct, Q4_K_M | 27/32 | 3 | 140,14 s | 4.979.792.280 bytes |
+| Qwen3.5-4B, Q4_K_M | 24/32 | 5 | 107,13 s | 3.377.589.123 bytes |
+
+Evidência local: `.artifacts/ai-lab/run-qoz0zf5s/report.json`, na worktree corpus-pos-setima.
+Status `needs_review`, fontes intactas e saída 1. Os testes Go retornaram zero apesar dos
+critérios insuficientes; o controlador preservou a reprovação. Modelos foram descarregados
+e o servidor temporário encerrado ao final. A memória da tabela não é pico do processo.
+
+No 7B, as falhas detectadas foram formato de abertura e ausência dos termos de ação no
+app nos casos de meta/comparação. No 4B houve também ausência do valor esperado na busca,
+critérios do mínimo do cartão e data de vencimento. São sete perguntas e 32 verificações
+lexicais existentes, não porcentagem de precisão financeira nem avaliação reservada final.
+Não relaxamos os critérios nem usamos estas respostas como dados de treino. Uma execução
+não demonstra generalização, necessidade de LoRA ou superioridade estatística do 7B.
+
+O bloqueante semântico da oitava rodada continua válido: a base da simulação de dívidas
+precisa declarar orçamento constante e redistribuição. Corrigir app e alvo, revisar a
+rubrica e comparar base/prompt antes de propor ajuste de pesos. A aprovação humana e
+os requisitos de runtime/licença para treinamento continuam pendentes.

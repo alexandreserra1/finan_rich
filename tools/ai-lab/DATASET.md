@@ -1,6 +1,16 @@
 # Corpus supervisionado inicial
 
-**Estado em 03/12/2026: sétima revisão bloqueada; LoRA pausado.** O contexto 33aa2d2b
+**Estado em 03/12/2026: oitava revisão bloqueada; LoRA pausado.** O contexto 0f60485f,
+com as correções da sétima e a base do app #85, recebeu aprovação de segurança,
+mas financeiro e qualidade encontraram a mesma premissa incompleta na comparação de
+dívidas. A base mantém a soma dos mínimos iniciais e redistribui parcelas; não é pagar
+cada contrato somente pelo mínimo. A ferramenta e os alvos precisam explicitar isso.
+Os 107 exemplos continuam sem autorização de treino, apesar dos testes determinísticos
+e da aprovação do código. Os pareceres completos ficam fora do Git; veja ORQUESTRACAO.md.
+
+## Histórico: correções após a sétima rodada
+
+O contexto 33aa2d2b
 foi reprovado nos três eixos em `parallel_agents`. O #84 corrige o app; o laboratório
 corrige o aviso dos 12 registros hostis e a ordem das nove respostas de meta, com testes
 de regressão. A referência textual canônica `Texto suspeito em descrição (dd/mm/aaaa).`

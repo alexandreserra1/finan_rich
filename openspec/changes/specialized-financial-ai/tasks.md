@@ -142,6 +142,25 @@ app ou DOCX antigo. Esta atualização documental não exige navegador do app.
   testar em Go/Python aviso removido, alvo limpo e referência divergente.
 - [x] 10.3 Retirar o comprovante inventado na exclusão e verificar o pedido original.
 - [x] 10.4 Seguir o plano do app nas nove respostas de meta, usando a main com #84.
-- [ ] 10.5 Concluir testes, revisão de código, PR/CI e pacote do novo contexto sem treino.
+- [x] 10.5 Concluir testes, revisão de código, PR/CI e pacote do novo contexto sem treino.
+  - PR #86, HEAD 63922d4: 12 verificações aprovadas. Make/Go/Wasm, 136 testes Python,
+    Chromium e WebKit locais aprovados em portas isoladas. Pareceres da oitava em 11.2
+    continuam blocked; CI não aprova semanticamente o corpus.
 - [ ] 10.6 Resolver os avisos restantes e preparar avaliação reservada/base/prompt antes
-  de propor treinamento. Oitava revisão não foi executada e aprovação humana é pendente.
+  de propor treinamento. O avanço para a oitava está na seção 11; aprovação humana é pendente.
+
+## 11. Oitava revisão, decisão delegada pela pessoa em 03/12/2026
+- [x] 11.1 Atualizar a base com #84/#85 e executar três revisões independentes sobre
+  o contexto 0f60485f, HEAD 63922d4, sem modelos nos revisores.
+- [x] 11.2 Consolidar blocked em parallel_agents: financeiro 1/4, segurança 0/6,
+  qualidade 1/7; um bloqueante comum sobre a premissa da base de simulação de dívidas.
+- [ ] 11.3 Explicitar na ferramenta do app e no alvo a manutenção do orçamento inicial
+  e a redistribuição de parcelas, com regressão independente; não alterar o cálculo.
+- [ ] 11.4 Regenerar e conferir o contexto após essa correção, sem aprovar treino
+  pela passagem de CI ou copiar o veredito de outro hash.
+- [x] 11.5 Medir a referência auxiliar já instalada, sem treino: Qwen2.5-7B 27/32 e
+  Qwen3.5-4B 24/32 critérios do TestEval; needs_review, fontes intactas. Não é avaliação
+  reservada nem demonstração de ganho de um adaptador. Veja RESULTADOS.md.
+
+O pedido atual permite avançar em colaboração até o treino, não contornar corpus bloqueado,
+revisão humana, licenças ou avaliação. Formulário antigo permanece preservado.
