@@ -42,3 +42,8 @@ juros, sem reservar investimento antes de dívida.
 - **WHEN** a meta se chama "Reserva inicial", "Colchão financeiro", "Colchão de segurança", "Reserva" ou contém "emergência"
 - **THEN** o que está guardado nela conta para a reserva inicial
 - **AND** metas como "Colchão novo" ou "Reserva do carro" não contam
+
+#### Scenario: Amortização extra não infla a reserva
+- **WHEN** um mês fechado tem pagamento de dívida acima da soma das parcelas mínimas das dívidas cadastradas em aberto
+- **THEN** o que passa das parcelas não entra no gasto médio usado na reserva
+- **AND** sem nenhuma dívida cadastrada, todo o pagamento continua contando como gasto
