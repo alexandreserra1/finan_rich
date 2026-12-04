@@ -133,6 +133,9 @@ type Goal struct {
 	Deadline    string `json:"deadline,omitempty"`   // "2026-12" (opcional)
 	CategoryID  string `json:"categoryId,omitempty"` // aportes = saídas nesta categoria
 	StartDate   string `json:"startDate"`            // AAAA-MM-DD: aportes contam a partir daqui
+	// Reserve marca, só na memória, a meta que é a reserva de emergência quando o nome dela foi
+	// trocado por um apelido (a reserva se reconhece pelo nome). Nunca é gravada nem enviada.
+	Reserve bool `json:"-"`
 }
 
 // Recurring é um lançamento que se repete todo mês (salário, aluguel,
