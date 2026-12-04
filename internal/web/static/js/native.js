@@ -57,7 +57,7 @@ const ours = async (notif) => (await notif.getPending()).notifications.filter((n
 
 // teamReminders monta os lembretes, todos às 9h e repetindo sozinhos (o
 // próprio Android avisa, mesmo offline):
-// - Otávio: cada dívida com vencimento, dois dias antes, todo mês;
+// - Otávio: cada dívida com vencimento e cada fatura de cartão, dois dias antes, todo mês;
 // - Lia: toda segunda, os achados da semana (se há lançamentos);
 // - Tito: no dia do salário, o balanço das metas (se há metas).
 // O texto é fixo: a conta de verdade aparece ao abrir (cartão "O que o time viu").
@@ -69,6 +69,13 @@ function teamReminders(ledger) {
     body: "Abra a Rich para ver a parcela e o plano para quitar.",
     schedule: { on: { day: Math.max(1, d.dueDay - 2), hour: 9, minute: 0 }, allowWhileIdle: true },
     extra: { kind: "team", link: "/dividas" },
+  }));
+  live(ledger.accounts || []).filter((a) => a.kind === "cartao" && a.dueDay > 0).forEach((a, i) => out.push({
+    id: 7200 + i,
+    title: `Otávio: fatura ${a.name} vence dia ${a.dueDay}`,
+    body: "Abra a Rich para ver quanto falta e se o saldo dá para pagar inteira.",
+    schedule: { on: { day: Math.max(1, a.dueDay - 2), hour: 9, minute: 0 }, allowWhileIdle: true },
+    extra: { kind: "team", link: "/contas" },
   }));
   if (live(ledger.transactions).length) {
     out.push({ id: 7300, title: "Lia: os achados da semana", body: "Veja para onde foi o dinheiro e onde dá para guardar.",

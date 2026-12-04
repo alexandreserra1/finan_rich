@@ -319,13 +319,13 @@ func (t *Tools) upcoming(days string) string {
 		}
 	}
 	for _, a := range finance.Accounts(t.ledger, t.today).Accounts {
-		if inv := a.Current; inv != nil && inv.TotalCents > 0 {
+		if inv := a.Current; inv != nil && inv.TotalCents > inv.PaidCents {
 			if at, err := time.Parse(domain.DateLayout, inv.DueDate); err == nil && in(at) {
 				state := "ainda aberta"
 				if inv.Closed {
 					state = "já fechou"
 				}
-				items = append(items, item{at, fmt.Sprintf("Fatura do %s: %s em %s (%s, %s)", a.Name, money.Format(inv.TotalCents), at.Format("02/01"), when(at), state)})
+				items = append(items, item{at, fmt.Sprintf("Fatura do %s: %s em %s (%s, %s)", a.Name, money.Format(inv.TotalCents-inv.PaidCents), at.Format("02/01"), when(at), state)})
 			}
 		}
 	}
