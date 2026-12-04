@@ -5,14 +5,15 @@ description: Orquestrar automaticamente a revisão dos exemplos financeiros da R
 
 # Orquestrador de revisão do corpus
 
-Estado confirmado em 27/11/2026: a quarta rodada independente, parallel_agents,
-reprovou o contexto 9f32c90c: blocked, 18 bloqueantes e 34 avisos, com repetições entre
-pareceres. O resultado anterior da terceira rodada permanece histórico, não aprovação.
+Consulte o estado atual e as evidências em
+`openspec/changes/specialized-financial-ai/review-findings.md` e `tools/ai-lab/ORQUESTRACAO.md`.
+Rodadas e contextos antigos permanecem históricos, nunca aprovação de um corpus novo.
 Não rebaixar bloqueante; conferir cada achado e registrar evidência de discordância.
 Treino pausado: não baixar pesos, treinar, publicar modelo ou subir dados. Codex cuida
-do laboratório; Claude corrige app e revisa/mescla PRs. As correções #62–#64 estão na
-main em 748df75. O Codex prepara as correções e o pacote da quinta rodada e para;
-Claude faz os três pareceres independentes. Se houver nova reprovação, rever o desenho
+do laboratório; Claude corrige app e revisa PRs. Use a main atual com as correções do app
+antes de gerar o pacote. Não inicie outra rodada de especialistas automaticamente:
+a pessoa decide se haverá nova rodada após os bloqueios e avisos existentes.
+Se houver nova reprovação, rever o desenho
 antes de insistir. Formulário antigo não pode ser sobrescrito; outro
 só após revisão sem bloqueantes, com novo nome e hash. Ver review-findings.md.
 

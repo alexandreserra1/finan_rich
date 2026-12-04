@@ -1,6 +1,15 @@
 # Orquestrador de revisão do corpus
 
-**Última revisão especializada concluída: sexta rodada, incorporada no PR #68 (`c2a63c0`).**
+**Última revisão especializada concluída: sétima rodada, bloqueada em 03/12/2026.**
+Contexto `33aa2d2ba4a3fa5e1848371dec0eedd38cbf26ac320a0bfd8f75db86b31f31f3`,
+`parallel_agents`, três pedidos de mudança: financeiro 12 bloqueantes/7 avisos,
+segurança 1/13, qualidade 2/13. Há sobreposição de achados. Evidências em
+`claude-setima-rodada/.artifacts/ai-lab/pareceres7/` e `corpus-review-k0eoh8sk/`.
+As correções do app #84 e do laboratório exigem pacote com novo hash; não removem
+o blocked histórico nem autorizam treinamento. Oitava rodada não executada.
+
+## Histórico: sexta revisão
+
 Resultado `revisao_ai_concluida`, `parallel_agents`, três aprovações, zero bloqueantes e
 25 avisos, exclusivamente para o contexto
 `30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`.

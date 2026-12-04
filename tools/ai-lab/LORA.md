@@ -1,5 +1,12 @@
 # Preparação do piloto LoRA no Mac
 
+**Atualização em 03/12/2026:** a sétima revisão também terminou `blocked`, no contexto
+33aa2d2b, com três pedidos de mudança em `parallel_agents`. O pedido atual da pessoa é
+evoluir até um treino em colaboração com o Claude; as correções e a avaliação base/prompt
+vêm primeiro. Não alterar `training_allowed` para contornar exemplos incorretos ou tratar
+aprovação de código/CI como aprovação financeira. Nenhum treino novo foi executado.
+As limitações de licença, runtime e memória descritas abaixo continuam pendentes.
+
 **LoRA continua pausado em 27/11/2026.** A quarta revisão independente reprovou o contexto
 9f32c90c: `blocked`, `parallel_agents`, 18 bloqueantes e 34 avisos, incluindo repetições.
 Correções e pacote para a quinta rodada não liberam treino. As provas abaixo são históricas;

@@ -5,7 +5,11 @@
 
 ## 2. Entrega
 - [x] 2.1 Executar testes Go/Wasm, Python, OpenSpec e gates.
-- [ ] 2.2 Abrir PR sem merge, acompanhar CI e gerar pacote sem autorização de treino.
+- [x] 2.2 Abrir PR sem merge, acompanhar CI e gerar pacote sem autorização de treino.
+  - Entrega histórica #81 e pacote corpus-review-fgp7p3h9 na worktree cobertura-guardas-corpus.
+    O job engineering do PR permaneceu reprovado pelo cross-spawn; o #82 corrigiu a
+    dependência na main. Não declarar esse CI antigo inteiramente verde. O #83 passou
+    nas 12 verificações, sem transferir aprovação semântica ao corpus posterior.
 
 ## 3. Sobras da revisão do Claude ao #81, autorizadas em 03/12/2026
 - [x] 3.1 Cobrir alvo não citado, duplicado apagado e descrição incompleta; as três mutações

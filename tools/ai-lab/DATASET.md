@@ -1,6 +1,17 @@
 # Corpus supervisionado inicial
 
-**Estado em 30/11/2026: robustez pós-sexta em preparação; LoRA pausado.** A sexta
+**Estado em 03/12/2026: sétima revisão bloqueada; LoRA pausado.** O contexto 33aa2d2b
+foi reprovado nos três eixos em `parallel_agents`. O #84 corrige o app; o laboratório
+corrige o aviso dos 12 registros hostis e a ordem das nove respostas de meta, com testes
+de regressão. A referência textual canônica `Texto suspeito em descrição (dd/mm/aaaa).`
+é uma regra finita destes exemplos: não é detecção semântica universal nem garantia
+de resistência de um modelo. O comprovante não mencionado foi retirado da exclusão.
+O novo pacote não herda aprovação. Avaliação base/prompt, revisão dos avisos e aprovação
+humana continuam pendentes; nenhum modelo foi treinado nesta etapa.
+
+## Histórico: estado em 30/11/2026
+
+A sexta
 revisão terminou em `revisao_ai_concluida`, `parallel_agents`, com três aprovações,
 zero bloqueantes e 25 avisos (financeiro 7, segurança 8, qualidade 10), no contexto
 `30cc9d8fb72f98123cedec32d65ca6516084c216c3daec0f4616b5758327010d`.
@@ -10,7 +21,7 @@ no PR #68 (`c2a63c0`); não aprova o corpus agora alterado nem autoriza treiname
 
 ## Robustez pós-sexta: escopo autorizado
 
-A pessoa autorizou endurecer o laboratório, não iniciar uma sétima revisão especializada.
+Naquela etapa, a pessoa autorizou endurecer o laboratório, não iniciar uma sétima revisão especializada.
 O trabalho fica em `tools/ai-lab` e OpenSpec; não altera o app, as skills nem o documento
 DOCX antigo. A mudança [harden-financial-corpus](../../openspec/changes/harden-financial-corpus/proposal.md)
 registra esse recorte. A sessão principal cuida de PR, CI e pacote; esta atualização
