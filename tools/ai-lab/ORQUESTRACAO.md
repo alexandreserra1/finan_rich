@@ -1,6 +1,21 @@
 # Orquestrador de revisão do corpus
 
-**Última revisão especializada concluída: sétima rodada, bloqueada em 03/12/2026.**
+**Última revisão especializada concluída: oitava rodada, bloqueada em 03/12/2026.**
+Em 04/12, o #90 corrigiu a descrição da ferramenta e o laboratório alinhou os cinco
+alvos sobre a main #91. Nova geração não herda a aprovação de segurança nem remove
+o bloqueio histórico. Pareceres para outro contexto continuam pendentes.
+
+Após decisão delegada pela pessoa, os três agentes conferiram o contexto 0f60485f
+(hash completo em review-findings.md), HEAD 63922d4, com #84/#85. Financeiro: 1 bloqueante
+e 4 avisos; segurança: aprovado, 0/6; qualidade: 1/7. Os bloqueantes têm a mesma causa:
+rotular a base de orçamento constante com redistribuição como "só o mínimo". O ajuste
+do app fica com o Claude; os alvos serão alinhados depois, sem mudar a regra financeira.
+Relatório local `corpus-review-u388olbq/report.json`, pareceres `reviews8/reviews.json`,
+na worktree corpus-pos-setima. `training_allowed` permanece falso. Não reutilizar esse
+veredito para outro contexto nem iniciar uma sequência ilimitada de rodadas.
+
+## Histórico: sétima revisão
+
 Contexto `33aa2d2ba4a3fa5e1848371dec0eedd38cbf26ac320a0bfd8f75db86b31f31f3`,
 `parallel_agents`, três pedidos de mudança: financeiro 12 bloqueantes/7 avisos,
 segurança 1/13, qualidade 2/13. Há sobreposição de achados. Evidências em
