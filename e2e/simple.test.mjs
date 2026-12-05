@@ -1,6 +1,6 @@
 import { chromium as chromiumEngine, webkit } from "playwright";
+import { serve } from "./server.mjs";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,14 +13,11 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const dataDir = mkdtempSync(join(tmpdir(), "finan-e2e-simple-"));
 const screenshotDir = mkdtempSync(join(tmpdir(), "finan-front-telas-"));
 const payload = '<img src=x onerror="window.__xss=1"><svg onload="window.__xss=1">';
-const server = spawn(process.env.FINANRICH_BIN || "../dist/finanrich",
-  ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], {
+const server = await serve(process.env.FINANRICH_BIN || "../dist/finanrich",
+  ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], BASE, {
     env: { ...process.env, FINAN_PASSWORD: "", FINAN_AI_PRESET: "ollama",
       FINAN_AI_BASE_URL: "http://127.0.0.1:9", FINAN_AI_MODEL: "teste-local", FINAN_AI_API_KEY: "" },
-    stdio: "ignore",
   });
-let spawnError;
-server.on("error", (error) => { spawnError = error; });
 let browser;
 let failures = 0;
 
@@ -147,15 +144,6 @@ async function check(name, verify, withDebts = false) {
 }
 
 try {
-  let ready = false;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (spawnError) throw spawnError;
-    if (server.exitCode !== null) throw new Error(`Servidor encerrou com código ${server.exitCode}`);
-    try { ready = (await fetch(`${BASE}/healthz`)).ok; } catch {}
-    if (ready) break;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  assert.ok(ready, "servidor local deve iniciar");
   browser = await engine.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
   for (const [width, theme] of [390, 768, 1440, 1920].flatMap((width) => [[width, "claro"], [width, "escuro"]])) {

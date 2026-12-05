@@ -3,9 +3,9 @@
 // troca de token, revogação) e um Google Drive falso em memória. Duas abas
 // independentes com a mesma conta: o que uma lança, a outra recebe pelo Drive.
 // Uso (na pasta e2e): SITE_BIN=../dist/finansite node google.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, devices, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -51,15 +51,10 @@ const tokenServer = createServer((req, res) => {
 });
 await new Promise((r) => tokenServer.listen(TOKEN_PORT, "127.0.0.1", r));
 
-const server = spawn(BIN, [], {
+const server = await serve(BIN, [], SITE, {
   env: { ...process.env, PORT: String(PORT), GROQ_API_KEY: "teste", FINAN_PROXY_UPSTREAM: "http://127.0.0.1:9",
-    GOOGLE_CLIENT_ID: "id-teste.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "segredo-teste", GOOGLE_TOKEN_URL: `http://127.0.0.1:${TOKEN_PORT}/token`, GOOGLE_REVOKE_URL: `http://127.0.0.1:${TOKEN_PORT}/revoke` },
-  stdio: "ignore",
+    GOOGLE_CLIENT_ID: "id-teste.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "segredo-teste", GOOGLE_TOKEN_URL: `http://127.0.0.1:${TOKEN_PORT}/token`, GOOGLE_REVOKE_URL: `http://127.0.0.1:${TOKEN_PORT}/revoke` }
 });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${SITE}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
 
 // ---- Drive falso (um arquivo por conta; aqui, uma conta só) ----
 const drive = { id: null, version: 0, content: null, revoked: [], spaces: new Set(), down: false };

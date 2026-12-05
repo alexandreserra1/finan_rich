@@ -9,9 +9,9 @@
 //  - nome para botões, links e campos;
 //  - nada rola para o lado.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node a11y.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,11 +33,7 @@ const ROUTES = ["/", "/lancamentos", "/contas", "/dividas", "/categorias", "/met
 const SIZES = { computador: { width: 1100, height: 900 }, celular: { width: 390, height: 844 } };
 const THEMES = { claro: "light", escuro: "dark" };
 
-const server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], { stdio: "ignore" });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B);
 
 // ready espera a tela montar, as fontes e as animações curtas (as infinitas ficam).
 async function ready(page) {

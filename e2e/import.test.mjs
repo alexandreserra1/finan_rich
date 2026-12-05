@@ -3,9 +3,9 @@
 // Envia uma fatura em CSV e um extrato OFX (os mesmos dos testes em Go),
 // revisa as sugestões, importa e confere que reimportar não duplica.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node import.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,11 +49,7 @@ const pluggy = createServer((req, res) => {
   res.end("{}");
 }).listen(PLUGGY_PORT);
 
-const server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], { stdio: "ignore", env: { ...process.env, FINAN_PLUGGY_URL: `http://127.0.0.1:${PLUGGY_PORT}`, FINAN_AI_BASE_URL: "http://127.0.0.1:1" } });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B, { env: { ...process.env, FINAN_PLUGGY_URL: `http://127.0.0.1:${PLUGGY_PORT}`, FINAN_AI_BASE_URL: "http://127.0.0.1:1" } });
 const serverTxs = async () => (await (await fetch(`${B}/api/sync`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"cursor":0}' })).json())
   .changes.filter((c) => c.type === "transaction" && !c.record.deleted).map((c) => c.record);
 

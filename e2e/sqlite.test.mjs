@@ -5,9 +5,9 @@
 // WebKit se comporta como a navegação anônima do Safari, sem OPFS (aí db.js
 // fica no IndexedDB).
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich SITE_BIN=../dist/finansite node sqlite.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,15 +25,9 @@ const ok = (cond, msg) => {
 };
 
 const servers = [
-  spawn(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", dataDir, "-no-browser", "-addr", PC.slice(7)], { stdio: "ignore", env: { ...process.env, FINAN_UPDATE_CHECK: "0" } }),
-  spawn(process.env.SITE_BIN || "../dist/finansite", [], { stdio: "ignore", env: { ...process.env, PORT: String(18102 + OFF), GROQ_API_KEY: "teste", FINAN_PROXY_UPSTREAM: "http://127.0.0.1:9" } }),
+  await serve(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", dataDir, "-no-browser", "-addr", PC.slice(7)], PC, { env: { ...process.env, FINAN_UPDATE_CHECK: "0" } }),
+  await serve(process.env.SITE_BIN || "../dist/finansite", [], SITE, { env: { ...process.env, PORT: String(18102 + OFF), GROQ_API_KEY: "teste", FINAN_PROXY_UPSTREAM: "http://127.0.0.1:9" } }),
 ];
-for (const base of [PC, SITE]) {
-  for (let i = 0; i < 100; i++) {
-    try { if ((await fetch(`${base}/healthz`)).ok) break; } catch {}
-    await new Promise((r) => setTimeout(r, 100));
-  }
-}
 
 // Roda as operações no Worker do banco e devolve { out, ms } ou { error }.
 const run = (page, ops) => page.evaluate((ops) => new Promise((resolve) => {

@@ -2,9 +2,9 @@
 // -tags sitebundle) servindo as telas do app em modo site e o intermediário da
 // IA no mesmo endereço. Sem computador: os dados ficam no navegador.
 // Uso (na pasta e2e): SITE_BIN=../dist/finansite node site.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, devices, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { watchErrors } from "./errors.mjs";
 import { audit, problemsOf } from "./a11y-audit.mjs";
 import { mkdtemp } from "node:fs/promises";
@@ -415,11 +415,7 @@ const checkHeroMotion = async (browser) => {
   }
 };
 
-const server = spawn(BIN, [], { env: { ...process.env, PORT: String(PORT), GROQ_API_KEY: "teste", FINAN_PROXY_UPSTREAM: "http://127.0.0.1:9" }, stdio: "ignore" });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${SITE}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(BIN, [], SITE, { env: { ...process.env, PORT: String(PORT), GROQ_API_KEY: "teste", FINAN_PROXY_UPSTREAM: "http://127.0.0.1:9" } });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {

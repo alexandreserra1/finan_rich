@@ -5,9 +5,9 @@
 //   npm install && npx playwright install chromium
 //   FINANRICH_BIN=../dist/finanrich npm test
 // Para usar um Chromium já instalado: CHROMIUM_PATH=/caminho/do/chrome
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, devices, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,12 +34,7 @@ const openTx = async (page) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function startServer() {
-  server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], { stdio: "ignore" });
-  for (let i = 0; i < 100; i++) {
-    try { if ((await fetch(`${B}/healthz`)).ok) return; } catch {}
-    await sleep(100);
-  }
-  throw new Error("o servidor não subiu");
+  server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B);
 }
 async function stopServer() {
   if (!server) return;

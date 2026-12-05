@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { serve } from "./server.mjs";
 import { chromium, webkit } from "playwright";
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,13 +10,9 @@ import { xlsxFixture, imagePDF } from "./document-fixtures.mjs";
 const directory = mkdtempSync(join(tmpdir(), "rich-documents-"));
 const port = 18130 + Number(process.env.PORT_OFFSET || 0);
 const origin = `http://127.0.0.1:${port}`;
-const server = spawn(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", directory, "-no-browser", "-addr", `127.0.0.1:${port}`], { stdio: "ignore", env: { ...process.env, FINAN_AI_BASE_URL: "http://127.0.0.1:1" } });
+const server = await serve(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", directory, "-no-browser", "-addr", `127.0.0.1:${port}`], origin, { env: { ...process.env, FINAN_AI_BASE_URL: "http://127.0.0.1:1" } });
 const browser = await (process.env.BROWSER === "webkit" ? webkit : chromium).launch();
 try {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(origin + "/healthz")).ok) break; } catch {}
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   const remote = [];
