@@ -225,6 +225,39 @@ try {
   await page.waitForSelector("[data-compare=media][aria-checked=true]");
   ok(new URL(page.url()).searchParams.get("comparar") === "media" && (await page.textContent("main")).includes("Média de 3 meses"), "comparar com a média de 3 meses");
 
+  // Conta na recorrência: a escolhida ao lançar vale nos meses seguintes, e dá para trocar na lista.
+  await page.goto(`${B}/lancamentos`);
+  await page.waitForSelector(".page-head");
+  await page.evaluate(async () => {
+    const db = await import("/static/js/db.js");
+    const f = await import("/static/js/finance.js");
+    for (const [id, name] of [["a-banco", "Banco"], ["a-outro", "Poupança"]]) {
+      await db.saveLocal("account", f.validate("account", { id, name, kind: "corrente", initialCents: 0, updatedAt: Date.now() }));
+    }
+  });
+  await page.reload();
+  await openTx(page);
+  await page.fill("input[name=description]", "Internet");
+  await page.fill("input[name=amount]", "100");
+  await page.fill("input[name=date]", `${ym(prev)}-01`);
+  await page.selectOption("select[name=account_id]", "a-banco");
+  await page.check("input[name=repeat]");
+  await page.click("form[data-form=transaction] button[type=submit]");
+  const internet = () => page.evaluate(async () => {
+    const l = await (await import("/static/js/db.js")).loadLedger();
+    const r = l.recurring.find((x) => x.description === "Internet" && !x.deleted);
+    return { account: r?.accountId || "", generated: l.transactions.filter((t) => r && t.id.startsWith(`rec-${r.id}-`)).map((t) => t.accountId || "") };
+  });
+  await page.waitForSelector(".tx-tabs a:has-text('Recorrências (')");
+  await page.waitForTimeout(500);
+  const saved = await internet();
+  ok(saved.account === "a-banco" && saved.generated.length === 3 && saved.generated.every((a) => a === "a-banco"),
+    `a recorrência guarda a conta nos 3 meses (${JSON.stringify(saved)})`);
+  await page.click(".tx-tabs a:has-text('Recorrências')");
+  await page.selectOption("#recorrentes li:has-text('Internet') select", "a-outro");
+  await page.waitForTimeout(500);
+  ok((await internet()).account === "a-outro", "dá para trocar a conta da recorrência na lista");
+
   ok(errors.length === 0, `sem erros de JavaScript ${JSON.stringify(errors)}`);
 } catch (err) {
   ok(false, err.message);

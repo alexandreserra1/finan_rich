@@ -61,7 +61,7 @@ func RecurringDue(l domain.Ledger, today time.Time) []domain.Transaction {
 			}
 			out = append(out, domain.Transaction{
 				Meta: domain.Meta{ID: id}, Kind: r.Kind, Description: r.Description,
-				AmountCents: r.AmountCents, CategoryID: r.CategoryID, Date: date,
+				AmountCents: r.AmountCents, CategoryID: r.CategoryID, Date: date, AccountID: r.AccountID,
 			})
 		}
 	}

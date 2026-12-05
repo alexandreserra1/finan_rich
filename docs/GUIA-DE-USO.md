@@ -22,7 +22,7 @@ números reais. Seus dados ficam num arquivo no seu PC, sem conta e sem nuvem.
   internet: Otávio antes de cada vencimento (dívidas e faturas), Lia toda segunda e, no dia do
   salário, o plano do mês (com dívida em aberto) ou o balanço das metas.
 - **Lançamentos** por categoria, com *Repetir todo mês* (salário, aluguel, assinaturas entram
-  sozinhos), *Copiar do mês anterior* e busca com filtros (texto sem ligar para acento,
+  sozinhos, na conta escolhida; dá para trocar a conta em *Recorrências*), *Copiar do mês anterior* e busca com filtros (texto sem ligar para acento,
   categoria, tipo, faixa de valor, um mês ou todos) que soma o que achou.
 - **Contas e cartões**: saldo de cada conta, fatura atual e próxima do cartão (pelo dia de
   fechamento e vencimento), compra parcelada (cada parcela cai na fatura do mês dela) e o

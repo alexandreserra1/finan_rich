@@ -151,6 +151,7 @@ type Recurring struct {
 	Start       string `json:"start"`         // primeiro mês: "2026-10"
 	End         string `json:"end,omitempty"` // último mês (opcional)
 	Paused      bool   `json:"paused,omitempty"`
+	AccountID   string `json:"accountId,omitempty"` // conta ou cartão (opcional), vale em todos os meses
 }
 
 // RecurringTxID é o ID do lançamento que a recorrência gera em um mês.
