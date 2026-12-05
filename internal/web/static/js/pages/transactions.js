@@ -145,6 +145,7 @@ export function render({ ledger, month, params }) {
   const cats = activeCategories(ledger);
   const byId = Object.fromEntries(ledger.categories.map((c) => [c.id, c]));
   const accounts = Object.fromEntries(ledger.accounts.map((a) => [a.id, a.name]));
+  const openAccounts = Object.fromEntries(ledger.accounts.filter((a) => !a.deleted).map((a) => [a.id, a.name]));
   const filter = readFilter(params, month);
   const found = finance.searchTransactions(ledger, filter);
   const txs = found.transactions;
@@ -173,7 +174,7 @@ export function render({ ledger, month, params }) {
       <button type="button" class="secondary" data-action="copy-previous" title="Copia salário e contas fixas do mês anterior">${ICON.copy}Copiar mês anterior</button>
     </div>
 
-    ${recurringTab ? recurringPanel(ledger, byId, m) : html`
+    ${recurringTab ? recurringPanel(ledger, byId, m, openAccounts) : html`
       ${filters(params, month, cats)}
       <section class="panel tx-card">
         <div class="panel-head"><h2>Seus lançamentos</h2><span class="faint small">${found.count} ${found.count === 1 ? "resultado" : "resultados"} · entradas ${m(found.inCents)} · saídas ${m(found.outCents)}</span></div>
@@ -186,7 +187,7 @@ export function render({ ledger, month, params }) {
 }
 
 // recurringPanel lista o que se repete todo mês (com pausar e apagar).
-function recurringPanel(ledger, byId, m) {
+function recurringPanel(ledger, byId, m, accounts) {
   const list = ledger.recurring.filter((r) => !r.deleted).sort((a, b) => a.day - b.day);
   return html`<section class="panel" id="recorrentes">
     <div class="panel-head"><h2>Recorrências</h2><span class="faint small">Entram sozinhas todo mês, no dia marcado, em todos os aparelhos.</span></div>
@@ -196,6 +197,7 @@ function recurringPanel(ledger, byId, m) {
         <span class="rec-text"><strong>${r.description}</strong><small class="faint">dia ${r.day} · ${(byId[r.categoryId] || {}).name || "Sem categoria"}${r.paused ? " · pausado" : ""}</small></span>
         <span class="num ${r.kind === "entrada" ? "pos" : ""}">${r.kind === "entrada" ? "+" : "−"}${m(r.amountCents)}</span>
         <span class="actions">
+          ${Object.keys(accounts).length ? html`<select data-rec-account="${r.id}" aria-label="Conta da recorrência ${r.description}"><option value="">Sem conta</option>${Object.entries(accounts).map(([id, name]) => html`<option value="${id}" ${id === r.accountId ? "selected" : ""}>${name}</option>`)}</select>` : ""}
           <button type="button" class="ghost" data-pause="${r.id}">${r.paused ? "Retomar" : "Pausar"}</button>
           <button type="button" class="icon-btn danger" data-stop="${r.id}" aria-label="Apagar a recorrência ${r.description}">${ICON.trash}</button>
         </span>
@@ -325,7 +327,7 @@ export function bind(root, ctx) {
         // A recorrência gera este mês e os próximos (o gerador roda ao salvar).
         await ctx.save("recurring", {
           kind: base.kind, description: base.description, amountCents,
-          categoryId: base.categoryId, day: Number(base.date.slice(8, 10)), start: base.date.slice(0, 7),
+          categoryId: base.categoryId, day: Number(base.date.slice(8, 10)), start: base.date.slice(0, 7), accountId: base.accountId,
         }, `Recorrente salvo: entra todo dia ${Number(base.date.slice(8, 10))}.`);
         return;
       } else {
@@ -351,6 +353,11 @@ export function bind(root, ctx) {
   form.querySelector('[data-action="delete-editing"]').addEventListener("click", () => editing && remove(editing));
 
   bindFilter(root, ctx);
+
+  // Trocar a conta vale do próximo lançamento em diante: os já gerados não mudam.
+  root.querySelectorAll("[data-rec-account]").forEach((select) => select.addEventListener("change", async () => {
+    await ctx.save("recurring", { id: select.dataset.recAccount, accountId: select.value || undefined }, "Conta da recorrência salva.");
+  }));
 
   root.querySelectorAll("[data-pause]").forEach((btn) => btn.addEventListener("click", async () => {
     const r = ctx.ledger.recurring.find((x) => x.id === btn.dataset.pause);
