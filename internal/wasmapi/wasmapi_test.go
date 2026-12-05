@@ -31,6 +31,16 @@ const ledger = `{
   "prefs": []
 }`
 
+func TestForecast(t *testing.T) {
+	view, message := decode(t, Forecast(`{}`, "2026-10-10"))
+	if message != "" || view["available"] != false {
+		t.Fatalf("sem conta, a previsão diz o que falta: %v %s", view, message)
+	}
+	if _, message := decode(t, Forecast(`{}`, "10/10/2026")); message == "" {
+		t.Fatal("data inválida deve dar erro")
+	}
+}
+
 func TestHome(t *testing.T) {
 	view, message := decode(t, Home(ledger, "2026-10-10"))
 	if message != "" || view["estimateAvailable"] != false || view["weekFrom"] != "2026-10-04" || view["weekInCents"] != float64(500000) {

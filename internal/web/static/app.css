@@ -1926,6 +1926,10 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
 .home-draft label { font-weight: 600; }
 .home-draft textarea { min-height: 90px; resize: vertical; }
 .home-week .deadlines { margin-bottom: 16px; }
+.forecast-answer { font: 700 18px/1.45 var(--font-title); overflow-wrap: anywhere; }
+.forecast-answer.neg { color: var(--neg); }
+.home-forecast small.neg { color: var(--neg); }
+.home-forecast summary { cursor: pointer; padding: 8px 0; }
 .home-week .day { width: auto; min-width: 46px; font-size: 15px; }
 .home-week .dl-text { overflow-wrap: anywhere; min-width: 0; }
 .home-insight-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }

@@ -15,8 +15,8 @@ const invoiceWarnDays = 5
 
 // invoiceAlerts avisa das faturas que vencem logo, dizendo se o saldo registrado dá para pagar
 // inteira, e das que venceram sem o pagamento completo registrado.
-// shortcut: compara só com as faturas, não com parcelas e contas fixas do mesmo período; juntar
-// quando houver uma previsão dia a dia.
+// shortcut: compara só com as faturas, não com parcelas e contas fixas do mesmo período; usar a
+// PaydayForecast aqui se o aviso e a previsão do Início discordarem na prática.
 func invoiceAlerts(l domain.Ledger, day time.Time) []Alert {
 	accounts := Accounts(l, day)
 	txs, transfers := l.ActiveTransactions(), l.ActiveTransfers()

@@ -286,6 +286,15 @@ func Insights(ledgerJSON, today string) string {
 	return reply(finance.Insights(l, day), nil)
 }
 
+// Forecast diz se o dinheiro das contas dá até o próximo salário.
+func Forecast(ledgerJSON, today string) string {
+	l, day, err := planInput(ledgerJSON, today)
+	if err != nil {
+		return reply(nil, err)
+	}
+	return reply(finance.PaydayForecast(l, day), nil)
+}
+
 func Home(ledgerJSON, today string) string {
 	ledger, date, err := planInput(ledgerJSON, today)
 	if err != nil {
