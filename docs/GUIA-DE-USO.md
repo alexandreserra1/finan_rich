@@ -21,6 +21,10 @@ números reais. Seus dados ficam num arquivo no seu PC, sem conta e sem nuvem.
   vencimento, dívida, metas e gastos o app responde sozinho, sem IA). No app do celular, lembretes mesmo sem
   internet: Otávio antes de cada vencimento (dívidas e faturas), Lia toda segunda e, no dia do
   salário, o plano do mês (com dívida em aberto) ou o balanço das metas.
+- **Vai dar até o próximo salário?** (Início): o saldo das contas hoje e, dia a dia, o que está
+  registrado para entrar e sair antes do salário (recorrências, lançamentos futuros, parcelas e
+  faturas). Diz o primeiro dia em que falta dinheiro ou quanto sobra por dia. Precisa da conta com
+  saldo e do salário marcado em *Repetir todo mês*; o gasto do dia a dia não entra na lista.
 - **Lançamentos** por categoria, com *Repetir todo mês* (salário, aluguel, assinaturas entram
   sozinhos, na conta escolhida; dá para trocar a conta em *Recorrências*), *Copiar do mês anterior* e busca com filtros (texto sem ligar para acento,
   categoria, tipo, faixa de valor, um mês ou todos) que soma o que achou.

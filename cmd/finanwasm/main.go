@@ -49,6 +49,7 @@ func main() {
 		"suggestCategory": js.FuncOf(func(_ js.Value, a []js.Value) any {
 			return wasmapi.SuggestCategory(str(a, 0), str(a, 1), str(a, 2))
 		}),
+		"forecast": js.FuncOf(func(_ js.Value, a []js.Value) any { return wasmapi.Forecast(str(a, 0), str(a, 1)) }),
 		"planCard": js.FuncOf(func(_ js.Value, a []js.Value) any { return wasmapi.PlanCard(str(a, 0), str(a, 1)) }),
 		"diagnose": js.FuncOf(func(_ js.Value, a []js.Value) any { return wasmapi.Diagnose(str(a, 0), str(a, 1)) }),
 		"importPreviewText": js.FuncOf(func(_ js.Value, a []js.Value) any {

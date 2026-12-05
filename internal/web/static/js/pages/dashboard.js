@@ -55,6 +55,7 @@ export function render(ctx) {
   const current = month === day.slice(0, 7);
   const summary = finance.dashboard(ledger, month);
   const home = current ? finance.home(ledger, day) : null;
+  const forecast = current ? finance.forecast(ledger, day) : null;
   const money = finance.money;
   const categories = new Map(ledger.categories.map((category) => [category.id, category]));
   const recent = ledger.transactions.filter((transaction) => !transaction.deleted && transaction.date.startsWith(month) && transaction.date <= day)
@@ -90,6 +91,8 @@ export function render(ctx) {
         </details>
       </div>` : html`<p class="tip info">Este é um mês do histórico. Estimativas e próximos vencimentos aparecem no mês atual.</p>`}
     </section>
+
+    ${forecast ? forecastPanel(forecast, money) : ""}
 
     ${home ? html`<section class="panel home-week" data-section="week" aria-labelledby="home-week-title">
       <div class="panel-head"><div><h2 id="home-week-title">Nesta semana</h2><p class="small muted">Últimos 7 dias, de ${shortDate(home.weekFrom)} a ${shortDate(home.weekThrough)}: entraram ${money(home.weekInCents)} e saíram ${money(home.weekOutCents)}.</p></div></div>
@@ -135,6 +138,20 @@ export function render(ctx) {
       <div class="goal-rows">${goals.map((goal) => html`<a class="goalrow" href="/metas"><span class="row"><b>${richMark} ${goal.name}</b><span class="small num">${goal.pct}%</span></span><span class="progress"><i style="width: ${Math.min(goal.pct, 100)}%"></i></span><span class="row small num"><span>${money(goal.progressCents)}</span><span>de ${money(goal.targetCents)}</span></span></a>`)}</div>
     </section>` : ""}
   `;
+}
+
+// "Vai dar até o próximo salário?": o veredito primeiro, o dia a dia a um toque.
+function forecastPanel(view, money) {
+  return html`<section class="panel home-week home-forecast" data-section="forecast" aria-labelledby="home-forecast-title">
+    <div class="panel-head"><div><h2 id="home-forecast-title">Vai dar até o próximo salário?</h2>
+      ${view.available ? html`<p class="small muted">Saldo das contas hoje: ${money(view.startCents)}. Só o que está registrado.</p>` : ""}</div></div>
+    ${view.available ? html`<p class="forecast-answer ${view.shortDate ? "neg" : ""}">${view.headline}</p>
+      ${view.warnings.map((warning) => html`<p class="small tip info">${warning}</p>`)}
+      ${view.events.length ? html`<details ${view.shortDate ? "open" : ""}><summary>Ver dia a dia (${view.events.length})</summary>
+        <ul class="deadlines">${view.events.map((event) => html`<li><a href="${event.link}"><span class="day">${shortDate(event.date)}</span><span class="dl-text"><b>${event.name}</b><small class="${event.balanceCents < 0 ? "neg" : ""}">fica ${money(event.balanceCents)}</small></span><b class="num ${event.cents > 0 ? "pos" : ""}">${event.cents > 0 ? "+" : "−"} ${money(Math.abs(event.cents))}</b></a></li>`)}</ul>
+      </details>` : html`<p class="small">Nada registrado para entrar ou sair até lá. Cadastre as contas fixas para a previsão valer mais.</p>`}`
+      : html`<p class="small">${view.reason}</p><a href="${view.link}">${view.action} ${ARROW}</a>`}
+  </section>`;
 }
 
 export function bind(root, ctx) {
