@@ -318,3 +318,10 @@ test("imagem do Playwright no CI acompanha a versão do e2e", () => {
   assert.ok(images.length > 0, "o CI usa a imagem do Playwright no WebKit");
   assert.deepEqual([...new Set(images)], [version], `Dependabot sobe o playwright do e2e; a imagem do CI precisa subir junto (${version})`);
 });
+
+test("auditoria mobile inclui ferramentas dev e verifica a extração dos modelos", () => {
+  const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(workflow, /node --test scripts\/mobile-tooling\.test\.mjs/);
+  assert.match(workflow, /npm audit --audit-level=high/);
+  assert.doesNotMatch(workflow, /npm audit[^\n]*--omit=dev/);
+});
