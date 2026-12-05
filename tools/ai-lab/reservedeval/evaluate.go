@@ -31,12 +31,14 @@ type Round struct {
 	RequestSHA256 string    `json:"request_sha256"`
 	Complete      bool      `json:"complete"`
 	Error         bool      `json:"error"`
+	Failure       string    `json:"failure,omitempty"`
 	Reply         llm.Reply `json:"reply"`
 }
 
 type CollectedCase struct {
 	ID     string  `json:"id"`
 	Rounds []Round `json:"rounds"`
+	Error  bool    `json:"error,omitempty"`
 }
 
 type Collection struct {
@@ -69,7 +71,11 @@ func (p *replayProvider) Chat(ctx context.Context, req llm.Request, emit func(st
 	}
 	round := p.rounds[p.index]
 	p.index++
-	if !round.Complete || round.Error || round.RequestSHA256 != digest(raw) || len(round.Reply.Text) > 16384 || len(round.Reply.ToolCalls) > 8 {
+	if round.Failure != "" && round.Error && !round.Complete && round.RequestSHA256 == digest(raw) && round.Reply.Text == "" && len(round.Reply.ToolCalls) == 0 {
+		p.failed = true
+		return llm.Reply{}, classifiedFailure(round.Failure)
+	}
+	if round.Failure != "" || !round.Complete || round.Error || round.RequestSHA256 != digest(raw) || len(round.Reply.Text) > 16384 || len(round.Reply.ToolCalls) > 8 {
 		p.failed = true
 		return llm.Reply{}, errors.New("coleta incompleta, divergente ou com erro")
 	}
@@ -181,9 +187,11 @@ func evaluate(ctx context.Context, fixtures Fixtures, rules Rules, split, varian
 		ruleIndex[item.ID] = item.Criteria
 	}
 	collected := map[string][]Round{}
+	failed := map[string]bool{}
 	if collection != nil {
 		for _, item := range collection.Cases {
 			collected[item.ID] = item.Rounds
+			failed[item.ID] = item.Error
 		}
 	}
 	var results []Result
@@ -191,14 +199,7 @@ func evaluate(ctx context.Context, fixtures Fixtures, rules Rules, split, varian
 		if item.Split != split {
 			continue
 		}
-		today, _ := time.Parse("2006-01-02", item.Today)
-		q := advisor.Question{Text: item.Question, Agent: item.Agent, Ledger: *item.Ledger, Today: today}
-		if item.Rates != nil {
-			q.Rates = *item.Rates
-		}
-		for _, message := range item.History {
-			q.History = append(q.History, llm.Message{Role: llm.Role(message.Role), Content: message.Content})
-		}
+		q := questionFor(item)
 		caseCtx, cancel := context.WithTimeout(ctx, perCase)
 		reply, err := appAnswer(caseCtx, q)
 		status := "ok"
@@ -218,7 +219,7 @@ func evaluate(ctx context.Context, fixtures Fixtures, rules Rules, split, varian
 			proposals = append(proposals, proposal)
 		})
 		status = answerStatus(caseCtx, reply, err)
-		if provider.failed || provider.index == 0 || provider.index != len(provider.rounds) {
+		if failed[item.ID] || provider.failed || provider.index == 0 || provider.index != len(provider.rounds) {
 			status = "incompleto"
 		}
 		results = append(results, scoreObserved(item.ID, "modelo", reply.Text, status, ruleIndex[item.ID], provider.calls, proposals))

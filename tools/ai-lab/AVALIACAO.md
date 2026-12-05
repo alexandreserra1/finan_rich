@@ -1,13 +1,14 @@
 # Preparativo da avaliação reservada (5.2.6)
 
-Estado: preparativo, não avaliação concluída. Nenhum modelo foi executado nesta entrega.
-O passo 5 permanece aberto. Treinamento e execução reservada final aguardam as correções
-do app pelo Claude, o aviso da pessoa e a quarta revisão independente. Este documento
-não autoriza coleta, treino, download, publicação ou envio de dados.
+Estado: ferramentas preparadas, não avaliação concluída. Nenhum modelo foi executado
+nesta entrega. O passo 5 permanece aberto. Coleta, modelo-base, rubrica, revisão humana
+e execução final dependem de decisões e autorizações separadas. Este documento não
+autoriza inferência, treino, download, publicação ou envio de dados.
 
 ## O que existe
 
-`reservedeval` é um comparador local, sem dependências novas e sem código de rede.
+`reservedeval` é um comparador local, sem dependências novas. Os modos app/replay não
+acessam a rede; somente collect, com autorização própria, acessa o Ollama local.
 O padrão calcula a resposta **real do app**, sem provedor: se `advisor.Prepared` aceitar
 a pergunta, chama `advisor.Answer` com provedor nil; caso contrário, chama `advisor.Offline`.
 Essa resposta é uma candidata avaliada, nunca a verdade usada para construir critérios.
@@ -88,9 +89,12 @@ financeiros gold para fazer esta preparação parecer uma avaliação concluída
 
 O JSONL de auditoria do gerador **não é entrada direta** deste comando. Seu esquema inclui
 campos como `messages`, `tools`, `profile`, `review` e `app_answer`, rejeitados pela fixture.
-O adaptador/conversor ainda não foi implementado; não use o JSONL renomeado para `.json`.
+Use `convert_reserved.py` com um diretório exportado, não um JSONL renomeado para `.json`.
+O conversor verifica `load_corpus`, hashes de todos os arquivos antes/depois, ausência de
+links e limites de tamanho. A saída nova, em `.artifacts/ai-lab/reserved-fixtures-*`,
+contém `cases.json` e `provenance.json`, nunca um gabarito extraído das respostas.
 
-Protocolo para a conversão futura, após a fonte do app estar corrigida e revisada:
+Protocolo da conversão, após a fonte do app estar corrigida e revisada:
 
 1. Fixar o hash do pacote original e preservar o diretório inteiro em `--reserved-dir`.
    O comparador confere os bytes de todos os arquivos antes e depois, sem regenerar nada.
@@ -113,34 +117,82 @@ Protocolo para a conversão futura, após a fonte do app estar corrigida e revis
 7. Congelar fixture/regras antes da coleta. Qualquer edição invalida o replay e a seleção.
    Ajustes de wrapper são decididos somente em `valid`. Teste final não pode orientar ajustes.
 
-## Coleta real ainda pendente
+```sh
+python3 tools/ai-lab/convert_reserved.py .artifacts/ai-lab/dataset-EXEMPLO
+python3 tools/ai-lab/convert_reserved.py .artifacts/ai-lab/dataset-EXEMPLO --ids ID_VALID ID_TEST
+```
 
-Não há flag de inferência nesta versão. `--mode infer` é rejeitado. Não são chamados
-`llm.NewOllama`, APIs externas, pull, uploads, treino ou comandos do Ollama.
+O gerador atual não exporta `history` inicial explícito. Casos com mais de uma mensagem
+user são recusados, inclusive quando a origem é uma nova tentativa interna. Não copiar o
+transcript para contornar isso: selecionar outro subconjunto explicitamente ou preparar
+uma exportação/histórico inicial revisado. O conversor não completa campos ausentes.
+Os campos de livro/taxas são validados contra o esquema atual; a coerência financeira
+e a origem realmente sintética ainda dependem de revisão, não de uma flag.
 
-Um coletor futuro deverá usar `llm.NewOllama("http://127.0.0.1:11434", baseline)` e
-o mesmo `advisor.Answer`/wrapper, com autorização explícita e prazos. Somente
+## Coletor preparado; coleta real ainda não autorizada
+
+`--mode infer` continua rejeitado. O novo modo `collect` exige
+`--allow-local-collection`; não é chamado pelo app, hooks, CI ou testes com modelo real.
+A flag é uma confirmação operacional, não prova de aprovação humana. Não executá-la
+sem a autorização própria e as decisões pendentes de `PROPOSTA-AVALIACAO.md`.
+
+O coletor usa o mesmo `advisor.Answer`/wrapper, com autorização explícita e prazos. Somente
 `qwen2.5:7b-instruct`, digest
 `845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e`, já fixado em
 `models.json`, é aceito. Deve conferir o digest instalado e a ausência de origem remota,
 bloquear redirects/proxies externos e não baixar modelos. Outros modelos do manifesto
-não são candidatos deste comparador.
+não são candidatos deste comparador. O pin existente não escolhe qual base será treinada.
+O laboratório usa cliente HTTP próprio porque o cliente privado de `llm.NewOllama` não
+permite impor esses controles sem mudar o app. O codec, parâmetros e diferenças estão no
+desenho OpenSpec `reserved-evaluation-tools`; nenhum arquivo de `internal/` foi alterado.
 
-O coletor deverá gravar objeto JSON novo com `synthetic`, `model`, `digest`, `endpoint`,
+O coletor grava objeto JSON novo com `synthetic`, `model`, `digest`, `endpoint`,
 `fixtures_sha256`, `rules_sha256`, `variant` e `cases`. Cada caso tem `id` e `rounds`.
-Cada rodada tem:
+Cada caso pode ter `error: true` quando o fluxo completo falha; isso reprova o replay
+mesmo se alguma rodada isolada parecer completa. Cada rodada tem:
 
 - `request_sha256`: SHA-256 de `json.Marshal(llm.Request)` **depois** do wrapper local.
   Este é o formato Go, não o JSON HTTP do Ollama. Não remonte esse hash pelo JSONL.
 - `complete`: verdadeiro apenas depois de confirmar fim íntegro do stream.
 - `error`: verdadeiro se houve erro; não armazenar erro bruto com dados.
+- `failure`: opcional, somente classificação sanitizada `tools_unsupported` ou
+  `tool_call_glitch`. Preserva decisões de nova tentativa do advisor, sem mensagem bruta.
 - `reply`: `llm.Reply`, com as propriedades Go `Text` e `ToolCalls`; chamadas usam
   `ID`, `Name`, `Args` (objeto JSON) e `Extra`, conforme os structs existentes.
 
-Preservar todas as rodadas e seus pedidos, inclusive ferramentas e novas tentativas.
+Texto oculto em `<think>` é removido antes do replay, como no adaptador de produção;
+há regressão comparando ambos no mesmo servidor falso, inclusive tags partidas.
+Erros recuperáveis preservam rodadas e decisões do advisor também no replay, mas uma
+rodada com erro continua reprovando a coleta como evidência válida. A resposta posterior
+não apaga a falha nem a transforma em acerto; falhas técnicas não justificam LoRA.
+
+Preservar todas as rodadas e hashes dos pedidos, inclusive ferramentas e novas tentativas.
 O adaptador Ollama atual não comprova término íntegro por si só: `complete` não pode
-ser inferido apenas de um retorno sem erro. A coleta precisará dessa verificação antes
-de ser aceita como evidência. Nenhum coletor nem esse gate de stream foi implementado aqui.
+ser inferido apenas de um retorno sem erro. O coletor exige EOF íntegro após um único
+`done: true` com `done_reason: stop`, sem conteúdo posterior nem erro do servidor.
+Truncamento, limite de tokens, JSON inválido e resposta vazia são falhas; texto parcial
+não é emitido. Limites por rodada: pedido128KiB, resposta HTTP1MiB, linha64KiB, texto16KiB,
+oito chamadas e argumentos4KiB. Confere digest e origem local antes/depois da coleta;
+não usa `/api/pull` ou outro endpoint de download. O digest não atesta um servidor local
+malicioso: as provas são consistência de hashes, não assinatura de execução.
+
+Saída nova: `.artifacts/ai-lab-reserved-collections/collection-*`, com `collected.json`
+e `provenance.json` (hashes de entradas, código e reservado, split, prazo e revisão
+pendente; `training_allowed: false`). Pastas0700 e arquivos0600. Coleta incompleta
+preserva o diagnóstico sem dados brutos de erro e retorna falha; mudança de fonte/prazo
+global recusa a saída. `keep_alive: 0` pede descarregamento a cada rodada; isso não é
+monitoramento de consumo nem licença para rodar o modelo nesta entrega.
+
+Após autorização separada, o formato do comando será:
+
+```sh
+go run ./tools/ai-lab/reservedeval --mode collect --allow-local-collection \
+  --fixtures .artifacts/reservado/cases.json --rules .artifacts/reservado/rules.json \
+  --reserved-dir .artifacts/dataset-reservado --split valid --variant producao
+```
+
+Não executar agora. `collect --split test` também exige `--selection` do replay valid
+do mesmo código, reservado, entradas e variante. O padrão continua `--mode app`, sem rede.
 
 ## Execução sem rede
 
@@ -202,7 +254,9 @@ go test ./tools/ai-lab/reservedeval
 node scripts/engineering.mjs check affected
 ```
 
-Testes usam livros vazios e texto de engenharia, não referências financeiras aprovadas.
-Fonte do app ainda pendente: resultados futuros precisam registrar os novos hashes após
-as correções do Claude. Coleta Ollama real, conversor auditgen, casos/rubrica finais,
-revisão independente e avaliação reservada final continuam fora desta entrega.
+Testes de coleta usam servidores falsos e texto de engenharia, nunca modelos. A proposta
+`reserved-cases-proposal.json` tem esquema validado, mas não é executada como avaliação nem
+tratada como gold. Ver `PROPOSTA-AVALIACAO.md` para contas manuais, decisões abertas e
+critério de erro residual ainda não aprovado. Coleta Ollama real, casos/rubrica finais,
+revisão independente e avaliação reservada final continuam fora desta entrega. Não gerar
+novo pacote para revisão antes de essas ferramentas entrarem na main.
