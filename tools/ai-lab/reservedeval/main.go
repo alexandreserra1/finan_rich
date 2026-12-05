@@ -174,7 +174,8 @@ func run(args []string, out io.Writer) error {
 	reservedPath := flags.String("reserved-dir", "", "dataset reservado, somente leitura")
 	split := flags.String("split", "valid", "valid ou test")
 	variant := flags.String("variant", "producao", "producao ou cauteloso; nunca escolhido automaticamente")
-	mode := flags.String("mode", "app", "app ou replay; não há inferência nesta versão")
+	mode := flags.String("mode", "app", "app, replay ou collect (coleta local exige autorização própria)")
+	allowLocal := flags.Bool("allow-local-collection", false, "confirma autorização separada para coleta no Ollama local")
 	collectedPath := flags.String("collected", "", "respostas coletadas antes, em .artifacts")
 	allowCollected := flags.Bool("allow-collected", false, "autoriza somente replay sem rede")
 	selectionPath := flags.String("selection", "", "relatório de valid que fixa a variante antes do test")
@@ -183,14 +184,31 @@ func run(args []string, out io.Writer) error {
 	if flags.Parse(args) != nil || flags.NArg() != 0 {
 		return errors.New("argumentos inválidos; consulte tools/ai-lab/AVALIACAO.md")
 	}
+	explicit := map[string]bool{}
+	flags.Visit(func(item *flag.Flag) { explicit[item.Name] = true })
+	caseLimit, globalLimit := 30*time.Second, 5*time.Minute
+	if *mode == "collect" {
+		caseLimit, globalLimit = 3*time.Minute, 2*time.Hour
+		if !explicit["case-timeout"] {
+			*perCase = 90 * time.Second
+		}
+	}
 	if (*split != "valid" && *split != "test") || (*variant != "producao" && *variant != "cauteloso") ||
-		(*mode != "app" && *mode != "replay") || *perCase <= 0 || *perCase > 30*time.Second || *global <= 0 || *global > 5*time.Minute || *perCase > *global {
+		(*mode != "app" && *mode != "replay" && *mode != "collect") || *perCase <= 0 || *perCase > caseLimit || *global <= 0 || *global > globalLimit ||
+		((*mode != "collect" || explicit["timeout"]) && *perCase > *global) {
 		return errors.New("modo, split, wrapper ou prazos inválidos")
 	}
 	if *mode == "replay" && (!*allowCollected || *collectedPath == "") || *mode == "app" && (*allowCollected || *collectedPath != "" || *variant != "producao") {
 		return errors.New("replay exige --allow-collected e --collected; app não aceita coleta ou wrapper")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), *global)
+	if (*mode == "collect" && (!*allowLocal || *allowCollected || *collectedPath != "")) || (*mode != "collect" && *allowLocal) {
+		return errors.New("coleta exige autorização própria --allow-local-collection; não usar nesta preparação")
+	}
+	setupTimeout := *global
+	if *mode == "collect" {
+		setupTimeout = time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
 	absoluteRoot, err := filepath.Abs(".artifacts")
 	if err != nil {
@@ -259,6 +277,18 @@ func run(args []string, out io.Writer) error {
 	if count == 0 {
 		return errors.New("split sem casos")
 	}
+	if *mode == "collect" {
+		if ctx.Err() != nil {
+			return errors.New("prazo de preparação excedido; nenhuma coleta iniciada")
+		}
+		*global, err = collectionTimeout(count, *perCase, *global, explicit["timeout"])
+		if err != nil {
+			return err
+		}
+		cancel()
+		ctx, cancel = context.WithTimeout(context.Background(), *global)
+		defer cancel()
+	}
 	models := map[string]string{}
 	if err := load("models", "tools/ai-lab/models.json", &models, false); err != nil {
 		return err
@@ -280,7 +310,7 @@ func run(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if *split == "test" && *mode == "replay" {
+	if *split == "test" && (*mode == "replay" || *mode == "collect") {
 		var selection Report
 		if err := load("selection", *selectionPath, &selection, true); err != nil {
 			return err
@@ -290,6 +320,14 @@ func run(args []string, out io.Writer) error {
 			selection.ReservedBefore != before || selection.ReservedAfter != before || selection.CodeSHA256 != code || len(selection.Results) == 0 {
 			return errors.New("test exige relatório valid do mesmo contrato, código, reservado e variante")
 		}
+	}
+	if *mode == "collect" {
+		provider, err := newLocalOllama(localEndpoint)
+		if err != nil {
+			return err
+		}
+		defer provider.client.CloseIdleConnections()
+		return collectAndSave(ctx, provider, root, reserved, before, code, *split, *variant, fixtures, inputs, paths, *perCase, *global, out)
 	}
 	report := Report{Synthetic: true, Split: *split, Variant: *variant, Mode: *mode, Model: baseline, Digest: baselineDigest,
 		GoVersion: runtime.Version(), CodeSHA256: code, Inputs: inputs, ReservedBefore: before, PerCaseMS: perCase.Milliseconds(), GlobalMS: global.Milliseconds()}
@@ -341,6 +379,16 @@ func run(args []string, out io.Writer) error {
 		}
 	}
 	return nil
+}
+
+func collectionTimeout(count int, perCase, global time.Duration, explicit bool) (time.Duration, error) {
+	if !explicit {
+		global = time.Duration(count)*perCase + 15*time.Second
+	}
+	if count <= 0 || perCase <= 0 || perCase > 3*time.Minute || global <= 0 || global > 2*time.Hour || perCase > global {
+		return 0, errors.New("orçamento de coleta excedido; selecione um lote menor ou ajuste prazos explicitamente")
+	}
+	return global, nil
 }
 
 func codeHash(ctx context.Context) (string, error) {

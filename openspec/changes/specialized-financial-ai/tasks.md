@@ -63,7 +63,10 @@ sem liberar treinamento; o corpus agora alterado não herda essa aprovação.
   - [ ] 5.2.6 Comparar respostas do app, Qwen2.5-7B e prompts locais em avaliação reservada;
     relatar acertos por critério e falhas por categoria sem treino.
     Comparador app real/replay e esquema estrito implementados em reservedeval; nenhuma
-    inferência executada. Faltam conversor, coleta Ollama, casos/rubrica finais e revisão.
+    inferência executada. Ferramentas de conversão/coleta testadas só com servidor falso e
+    rascunhos independentes de casos/rubrica estão na mudança reserved-evaluation-tools.
+    Faltam decisão de modelo/erro residual, casos/rubrica finais, autorização e coleta real,
+    revisão e comparação reservada. Isso não conclui 5.2.6 nem libera treinamento.
   - Preparação inicial autorizada e executada: 24 exemplos fictícios em 12 famílias,
     com 16/4/4 exemplos por conjunto; ferramentas e contexto gerados pelo Go existente.
     Fonte em tools/ai-lab/corpusgen, exportador com validações e manifesto de hashes.
