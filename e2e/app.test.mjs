@@ -5,9 +5,9 @@
 // app e o computador fica em outro endereço. Cobre: pareamento por código,
 // sincronização com token, uso offline e aparelho desconectado no computador.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich APP_WWW=../mobile/www node app.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, devices, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -49,11 +49,9 @@ async function waitHealthy() {
   throw new Error("o servidor não subiu");
 }
 async function startServer() {
-  server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], {
-    stdio: "ignore",
+  server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B, {
     env: { ...process.env, FINAN_AI_PRESET: "ollama", FINAN_AI_MODEL: "qwen3.5:9b", FINAN_AI_BASE_URL: `http://127.0.0.1:${OLLAMA_PORT}` },
   });
-  await waitHealthy();
 }
 async function stopServer() {
   if (!server) return;

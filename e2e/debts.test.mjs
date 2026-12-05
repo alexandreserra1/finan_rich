@@ -4,9 +4,9 @@
 // um resumo. No fim, a jornada inteira: extrato do banco pelo Open Finance
 // (Pluggy falsa), dívidas, diagnóstico e cortes que refazem o plano.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node debts.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,11 +41,7 @@ const pluggy = createServer((req, res) => {
   if (url.pathname === "/accounts") return res.end('{"results":[{"id":"cc","type":"BANK","name":"Conta corrente","number":"98765"}]}');
   res.end(JSON.stringify({ next: null, results: bank.map((t) => ({ ...t, status: "POSTED" })) }));
 }).listen(18090 + OFF);
-const server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], { stdio: "ignore", env: { ...process.env, FINAN_PLUGGY_URL: `http://127.0.0.1:${18090 + OFF}` } });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B, { env: { ...process.env, FINAN_PLUGGY_URL: `http://127.0.0.1:${18090 + OFF}` } });
 const sync = (changes) => fetch(`${B}/api/sync`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cursor: 0, changes }) });
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];

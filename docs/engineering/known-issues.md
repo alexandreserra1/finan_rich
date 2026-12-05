@@ -314,3 +314,13 @@ Achado em 26/11/2026, na terceira revisão do corpus (três revisores independen
   novo. Aí remova o bloco `overrides` e rode `npm install --package-lock-only` em
   `tools/engineering`. Se o aviso voltar com outro número, `node scripts/audit-tools.mjs` mostra
   qual pacote barrou.
+
+## Servidor de teste do navegador falhava sem dizer por quê
+
+- Sintoma em 04/12/2026: `ERR_CONNECTION_REFUSED` em `site.test.mjs` na porta 18099, sem causa; a
+  repetição em portas isoladas passou. Os testes subiam o servidor ignorando a saída de erro.
+- Hipótese não confirmada: porta ocupada por outra cópia. O que se confirmou no código: com a porta
+  ocupada, o teste seguia contra o servidor alheio.
+- Correção: `e2e/server.mjs` (`serve`) recusa porta já respondendo, mostra o código e o fim do
+  stderr quando o servidor cai ao subir ou no meio do teste. `e2e/server.test.mjs` cobre os três
+  casos. Não há nova tentativa automática.

@@ -5,9 +5,9 @@
 // Usa perfis de navegador persistentes: na janela temporária do Playwright o
 // WebKit não tem OPFS, como a navegação anônima do Safari.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node migrate.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,11 +23,7 @@ const ok = (cond, msg) => {
   if (!cond) failures++;
 };
 
-const server = spawn(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", tmp("finan-e2e-migrate-"), "-no-browser", "-addr", B.slice(7)], { stdio: "ignore", env: { ...process.env, FINAN_UPDATE_CHECK: "0" } });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", tmp("finan-e2e-migrate-"), "-no-browser", "-addr", B.slice(7)], B, { env: { ...process.env, FINAN_UPDATE_CHECK: "0" } });
 const serverChanges = async () => (await (await fetch(`${B}/api/sync`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"cursor":0}' })).json()).changes;
 const category = (await serverChanges()).find((c) => c.type === "category").record.id;
 const tx = (id, description) => ({ id, description, updatedAt: Date.now(), kind: "saida", amountCents: 1234, categoryId: category, date: new Date().toISOString().slice(0, 10) });

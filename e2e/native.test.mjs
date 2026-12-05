@@ -5,9 +5,9 @@
 // demorando um pouco como a ponte com o nativo). Confere o contrato de run(ops)
 // que db-sqlite.js usa e roda o banco local de verdade (sqliteStore) em cima dele.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node native.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,11 +22,7 @@ const ok = (cond, msg) => {
   if (!cond) failures++;
 };
 
-const server = spawn(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", dataDir, "-no-browser", "-addr", B.slice(7)], { stdio: "ignore", env: { ...process.env, FINAN_UPDATE_CHECK: "0" } });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", dataDir, "-no-browser", "-addr", B.slice(7)], B, { env: { ...process.env, FINAN_UPDATE_CHECK: "0" } });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {

@@ -3,9 +3,9 @@
 // Cria notas e lançamentos, baixa planilha, PDF, CSV e backup (gerados no
 // aparelho, pelo WebAssembly), apaga tudo e restaura o backup.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node export.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,11 +29,7 @@ const openTx = async (page) => {
   await page.waitForSelector("#tx-modal .modal-panel");
 };
 
-const server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], { stdio: "ignore" });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B);
 
 // download clica no botão e devolve { name, bytes } do arquivo baixado.
 async function download(page, selector) {

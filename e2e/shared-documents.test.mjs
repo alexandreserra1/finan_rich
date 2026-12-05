@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { serve } from "./server.mjs";
 import { chromium, webkit } from "playwright";
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,13 +11,9 @@ assert.equal(JSON.parse(readFileSync(new URL("../mobile/capacitor.config.json", 
 const directory = mkdtempSync(join(tmpdir(), "rich-share-"));
 const port = 18131 + Number(process.env.PORT_OFFSET || 0);
 const origin = `http://127.0.0.1:${port}`;
-const server = spawn(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", directory, "-no-browser", "-addr", `127.0.0.1:${port}`], { stdio: "ignore", env: { ...process.env, FINAN_UPDATE_CHECK: "0" } });
+const server = await serve(process.env.FINANRICH_BIN || "../dist/finanrich", ["-data", directory, "-no-browser", "-addr", `127.0.0.1:${port}`], origin, { env: { ...process.env, FINAN_UPDATE_CHECK: "0" } });
 const browser = await (process.env.BROWSER === "webkit" ? webkit : chromium).launch();
 try {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await fetch(origin + "/healthz")).ok) break; } catch {}
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   watchErrors(page, errors);

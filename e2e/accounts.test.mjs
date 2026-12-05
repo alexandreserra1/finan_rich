@@ -1,9 +1,9 @@
 // Teste de ponta a ponta de contas e cartões: cadastrar, lançar parcelado no
 // cartão, ver a fatura, o saldo das contas e o patrimônio.
 // Uso (na pasta e2e): FINANRICH_BIN=../dist/finanrich node accounts.test.mjs
+import { serve } from "./server.mjs";
 import { chromium as chromiumEngine, webkit } from "playwright";
 const chromium = process.env.BROWSER === "webkit" ? webkit : chromiumEngine; // BROWSER=webkit: o motor do Safari
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,11 +25,7 @@ const openTx = async (page) => {
   await page.locator('[data-action="new-tx"]:visible').first().click();
   await page.waitForSelector("#tx-modal .modal-panel");
 };
-const server = spawn(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], { stdio: "ignore" });
-for (let i = 0; i < 100; i++) {
-  try { if ((await fetch(`${B}/healthz`)).ok) break; } catch {}
-  await new Promise((r) => setTimeout(r, 100));
-}
+const server = await serve(BIN, ["-data", dataDir, "-no-browser", "-addr", `127.0.0.1:${PORT}`], B);
 const records = async (type) => (await (await fetch(`${B}/api/sync`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"cursor":0}' })).json())
   .changes.filter((c) => c.type === type && !c.record.deleted).map((c) => c.record);
 
