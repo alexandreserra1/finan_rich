@@ -1,6 +1,35 @@
 # Revisão do corpus e correção das causas financeiras
 
-**Estado em 03/12/2026: sétima revisão bloqueada; correções no laboratório em validação.**
+**Estado em 03/12/2026: oitava revisão bloqueada; treino não liberado.**
+Atualização em 04/12: a ferramenta foi corrigida pelo Claude no #90 (`5c1ecc8`),
+preservando as contas; os cinco alvos do laboratório agora explicam a mesma premissa.
+A base usada inclui também #87–#91. O teste distingue explicitamente a base
+redistribuída dos mínimos independentes com os valores recalculados da oitava.
+O novo pacote precisa de seu próprio contexto e conferência; não apaga o blocked abaixo.
+
+A pessoa delegou a decisão de realizar nova revisão. Três agentes independentes
+conferiram o contexto `0f60485f7ec15c933ec89d1443a4b1c01a7fc19e2f0d61dd96f3745d41638e2c`,
+base do app #85 e HEAD `63922d4`. Financeiro: 1 bloqueante/4 avisos; segurança:
+0/6, com aprovação; qualidade: 1/7. O controlador consolidou `blocked` em
+`corpus-review-u388olbq/report.json`, worktree corpus-pos-setima; pareceres em
+`.artifacts/ai-lab/reviews8/reviews.json`. Os dois bloqueantes descrevem a mesma causa.
+
+Os bloqueantes da sétima foram conferidos como corrigidos. O novo achado é preexistente:
+a ferramenta e o alvo chamam de "só o mínimo" uma base `PayoffSchedule` sem extra que
+mantém o orçamento inicial e redistribui as parcelas liberadas. Não é `MinimumOnly`,
+que paga cada contrato separadamente. Recálculo independente no primeiro perfil:
+12 meses/R$ 2.494,71 na base com redistribuição, contra 15 meses/R$ 2.733,20 com mínimos
+independentes. O plano extra de 6 meses/R$ 1.104,73 está correto. A correção escolhida
+é declarar a premissa na ferramenta e no alvo, preservando o cálculo; não trocar a
+regra silenciosamente. O ajuste do app foi delegado ao Claude em worktree separada.
+Depois de integrar a correção, o novo contexto precisa de conferência própria.
+
+Nenhum modelo foi treinado e nenhum parecer foi rebaixado. A comparação auxiliar dos
+modelos locais é inferência, não treinamento nem avaliação reservada final. Os avisos
+sobre variedade, outras seis escritas e referências de leitura continuam registrados.
+
+## Histórico: sétima rodada
+
 O contexto `33aa2d2ba4a3fa5e1848371dec0eedd38cbf26ac320a0bfd8f75db86b31f31f3`,
 commit `d15aa5e`, recebeu três pedidos de mudança em `parallel_agents`: financeiro
 12 bloqueantes/7 avisos, segurança 1/13 e qualidade 2/13. Os achados se sobrepõem;

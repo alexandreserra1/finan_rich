@@ -57,11 +57,12 @@ jobs:
       - name: Só dependências de código aberto
         run: |
           (cd mobile && npm ci --no-audit --no-fund --ignore-scripts)
+          node --test scripts/mobile-tooling.test.mjs
           ./scripts/check-licenses.sh
       - name: Falhas de segurança conhecidas nas dependências
         run: |
           go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
-          (cd mobile && npm audit --omit=dev --audit-level=high)
+          (cd mobile && npm audit --audit-level=high)
       - name: Compila para todos os sistemas
         run: |
           for target in windows/amd64 darwin/arm64 darwin/amd64 linux/amd64; do

@@ -158,7 +158,7 @@ func debtSimulationAnswer(plan, base finance.Schedule, minimum int64, today time
 	}
 	conclusion := fmt.Sprintf("Com R$ 450 extras, a simulação termina em **%s**, pagando %s por mês e %s de juros.", domain.NewMonth(today.Year(), today.Month()).AddDate(0, plan.Months, 0).Format("01/2006"), money.Format(minimum+45000), money.Format(plan.InterestCents))
 	if base.OK {
-		conclusion += fmt.Sprintf(" São %s e %s de juros a menos que só o mínimo.", finance.Meses(base.Months-plan.Months), money.Format(base.InterestCents-plan.InterestCents))
+		conclusion += fmt.Sprintf(" São %s e %s de juros a menos que o plano sem extra, mantendo %s por mês até o fim (a parcela da dívida quitada passa para a próxima).", finance.Meses(base.Months-plan.Months), money.Format(base.InterestCents-plan.InterestCents), money.Format(minimum))
 	}
 	return conclusion + " As parcelas deste mês estão registradas; a simulação começa no próximo mês, com taxas constantes, sem encargos contratuais adicionais. Reserve os gastos essenciais antes de comprometer a sobra; isso não registra pagamento."
 }
