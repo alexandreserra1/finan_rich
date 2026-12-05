@@ -179,8 +179,13 @@ malicioso: as provas são consistência de hashes, não assinatura de execução
 Saída nova: `.artifacts/ai-lab-reserved-collections/collection-*`, com `collected.json`
 e `provenance.json` (hashes de entradas, código e reservado, split, prazo e revisão
 pendente; `training_allowed: false`). Pastas0700 e arquivos0600. Coleta incompleta
-preserva o diagnóstico sem dados brutos de erro e retorna falha; mudança de fonte/prazo
-global recusa a saída. `keep_alive: 0` pede descarregamento a cada rodada; isso não é
+preserva o diagnóstico sem dados brutos de erro e retorna falha. Quando o prazo global
+vence ou a coleta é cancelada, uma conferência local independente de até5s verifica
+fontes/entradas/reservado: se estiverem íntegros, grava o diagnóstico como `incompleta`,
+marca todos os casos com erro e `identity_after_verified: false`. O cliente cancela a
+requisição em andamento e não inicia novas; não atesta quando o servidor para o cálculo.
+Mudança de fonte ou integridade incerta recusa a saída;
+não declarar a coleta parcial aprovada. `keep_alive: 0` pede descarregamento a cada rodada; isso não é
 monitoramento de consumo nem licença para rodar o modelo nesta entrega.
 
 Após autorização separada, o formato do comando será:
@@ -188,7 +193,8 @@ Após autorização separada, o formato do comando será:
 ```sh
 go run ./tools/ai-lab/reservedeval --mode collect --allow-local-collection \
   --fixtures .artifacts/reservado/cases.json --rules .artifacts/reservado/rules.json \
-  --reserved-dir .artifacts/dataset-reservado --split valid --variant producao
+  --reserved-dir .artifacts/dataset-reservado --split valid --variant producao \
+  --case-timeout 90s --timeout 50m
 ```
 
 Não executar agora. `collect --split test` também exige `--selection` do replay valid
@@ -239,11 +245,21 @@ app exigem revisão do comparador. Há até 8 rodadas coletadas, 8 chamadas por 
 4.096 bytes por argumento e 16 KiB de texto por resposta. Não há avaliação semântica
 automática da proposta ou garantia de ausência de outros erros do executor.
 
-Prazos: 5 segundos por resposta e 1 minuto global; configuráveis até 30 segundos e
-5 minutos, respectivamente. Cancelamento por contexto é cooperativo; cálculos síncronos
+App/replay:5 segundos por resposta e1 minuto global; máximos30s e5min, sem alteração.
+Collect: padrão90s por caso e orçamento global `número de casos do split × prazo por caso
++15s`, calculado após preparar/validar entradas. Para31 casos,46min45s; não é estimativa
+de desempenho medida, nem garantia de conclusão com esse modelo/máquina. Tetos:3min por
+caso e2h de coleta. Um lote que exceda o teto exige seleção menor ou orçamento explícito;
+nunca truncar casos silenciosamente. O comando acima explicita50min para esse exemplo.
+A preparação local tem limite separado de1min e a conferência final adicional até5s.
+Preflight tem até5s por conferência; headers de chat respeitam o contexto por caso e
+máximo3min. Prazos maiores não são autorização para coletar. Cancelamento por contexto
+é cooperativo; cálculos síncronos
 do app não recebem interrupção forçada. Cada arquivo tem até 8 MiB; reservado tem até
-200 arquivos regulares e 32 MiB, sem links internos. Prazo global vencido ou mudança
-de hash aborta a publicação do relatório; falha de critério publica relatório e retorna 1.
+200 arquivos regulares e 32 MiB, sem links internos. Nos modos app/replay, prazo global
+vencido ou mudança de hash aborta a publicação do relatório; falha de critério publica
+relatório e retorna 1. No collect, a interrupção pode preservar diagnóstico reprovado,
+nas condições de integridade descritas acima.
 Os hashes detectam diferenças entre as leituras, não substituem isolamento contra escrita
 concorrente que altere e restaure bytes entre elas. Pare outros escritores para a execução final.
 

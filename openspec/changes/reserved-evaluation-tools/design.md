@@ -30,3 +30,13 @@ Modelo-base e critério de erro residual são propostas em `PROPOSTA-AVALIACAO.m
 Casos e rubrica são rascunhos, não gold aprovado. Falta autorização separada para coleta
 e seleção do conjunto final. RAG, revisão especializada, treino e runtime ficam fora.
 Não marcar a comparação 5.2.6 como concluída só porque a infraestrutura passou.
+
+## Prazos após a revisão do Claude
+App/replay conservam os limites anteriores. Coleta tem padrão90s por caso, global
+derivado do número de casos mais15s, máximo3min por caso e2h de captura. Isso acomoda
+o split valid sem assumir o desempenho do benchmark antigo; coleta real continua
+sem autorização. Lotes acima do teto são recusados antes de conectar.
+Timeout/cancelamento permite apenas verificação local adicional de5s, sem modelo;
+se a integridade permanecer conferível, salva diagnóstico com todos os casos reprovados
+e identidade posterior não verificada. Caso contrário, recusa a saída. Nenhum resultado
+parcial vira aprovação. Servidor falso lento testa o término e a preservação do diagnóstico.

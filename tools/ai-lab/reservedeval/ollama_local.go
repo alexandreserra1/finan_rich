@@ -30,7 +30,7 @@ func newLocalOllama(endpoint string) (*localOllama, error) {
 	if err != nil || parsed.Scheme != "http" || parsed.Hostname() != "127.0.0.1" || parsed.Port() == "" || parsed.User != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" {
 		return nil, errors.New("Ollama exige endereço HTTP IPv4 local explícito")
 	}
-	transport := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: 30 * time.Second,
+	transport := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: 3 * time.Minute,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			if network != "tcp" || address != parsed.Host {
 				return nil, errors.New("destino fora do endereço local fixado")
@@ -86,6 +86,8 @@ func (provider *localOllama) request(ctx context.Context, path string, payload a
 }
 
 func (provider *localOllama) preflight(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
 	data, err := provider.request(ctx, "/api/tags", nil)
 	if err != nil {
 		return err

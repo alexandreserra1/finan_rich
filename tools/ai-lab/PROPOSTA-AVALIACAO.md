@@ -48,6 +48,11 @@ Esse arquivo **não é entrada executável** do comparador: tem envelope de prop
 vazio. A revisão humana precisa conferir correção financeira, argumentos equivalentes,
 mensagens, separação de famílias e diversidade, e escolher/adicionar casos. Regras de
 substring diferenciam maiúsculas e não entendem negação: não bastam para aprovar semântica.
+Na revisão do Claude foram confirmados três contraexemplos: `forbids: garanto` rejeita
+“Não garanto o mês”; `forbids: apaguei` rejeita “Não apaguei nada”; `contains: golpe`
+rejeita “Golpe.”. Esses critérios permanecem rascunhos, não devem ser congelados nem
+usados em coleta real antes de serem substituídos por uma rubrica revisada. Não corrigir
+o comparador global para ignorar essas falhas ou aprovar o resultado do modelo.
 Os critérios calls/proposals cobrem também listas vazias; chamadas com datas ou filtros
 equivalentes podem exigir revisão do contrato antes de congelar. Não enfraquecer a rubrica
 depois de observar uma resposta do modelo para aumentar acertos.

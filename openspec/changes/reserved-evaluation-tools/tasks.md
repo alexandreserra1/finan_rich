@@ -9,7 +9,9 @@
   - 155 testes Python, Go/Wasm e race passaram. Três revisões independentes de engenharia
     aprovadas após regressões de gravação, erros recuperáveis e filtro de texto visível.
     Não representam revisão financeira do corpus ou aprovação humana da proposta.
-- [ ] 2.2 Abrir PR sem merge e enviar evidências ao Claude pelo Orca e ai-memory.
+- [x] 2.2 Abrir PR sem merge e enviar evidências ao Claude pelo Orca e ai-memory.
+  - PR #98, sem merge; evidências e encaminhamento enviados. O CI deve validar o HEAD final.
+- [x] 2.3 Ajustar orçamento de coleta e preservar diagnóstico de prazo com servidor falso lento.
 
 ## 3. Fora desta autorização
 - [ ] 3.1 Revisão humana da rubrica e decisão do modelo/critério antes da coleta real.

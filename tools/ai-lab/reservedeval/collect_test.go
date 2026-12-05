@@ -199,7 +199,7 @@ func TestColetaPreservaDuasChamadasERespostaFinal(t *testing.T) {
 }
 
 func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
-	for _, scenario := range []string{"completo", "entrada-mudou", "fonte-mudou", "prazo", "escrita"} {
+	for _, scenario := range []string{"completo", "entrada-mudou", "fonte-mudou", "prazo", "lento", "escrita"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Chdir(t.TempDir())
 			write := func(path string, data []byte) {
@@ -215,6 +215,11 @@ func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
 				write(filepath.Join(path, "fonte.go"), []byte("package exemplo\n"))
 			}
 			fixtures := Fixtures{Synthetic: true, Cases: []Case{{ID: "falso", Family: "engenharia", Split: "valid", Agent: "otavio", Today: "2026-10-15", Question: "Explique meu orçamento com calma", Ledger: &domain.Ledger{}}}}
+			if scenario == "prazo" || scenario == "lento" {
+				second := fixtures.Cases[0]
+				second.ID, second.Family = "segundo", "outra-familia"
+				fixtures.Cases = append(fixtures.Cases, second)
+			}
 			fixtureData, _ := json.Marshal(fixtures)
 			write(".artifacts/cases.json", fixtureData)
 			write(".artifacts/reservado/original.txt", []byte("pacote sintético de engenharia"))
@@ -225,6 +230,10 @@ func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
 			}
 			reserved := filepath.Join(root, "reservado")
 			ctx, cancel := context.WithCancel(context.Background())
+			if scenario == "lento" {
+				cancel()
+				ctx, cancel = context.WithTimeout(context.Background(), 500*time.Millisecond)
+			}
 			defer cancel()
 			before, err := treeHash(ctx, reserved)
 			if err != nil {
@@ -248,6 +257,13 @@ func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
 						write("internal/finance/fonte.go", []byte("package modificado\n"))
 					case "prazo":
 						cancel()
+					case "lento":
+						io.Copy(io.Discard, request.Body)
+						select {
+						case <-request.Context().Done():
+						case <-time.After(time.Second):
+							t.Error("coleta não cancelou o servidor falso lento")
+						}
 					}
 					fmt.Fprint(writer, chatChunk("Resposta sintética", true, "stop"))
 				default:
@@ -263,14 +279,15 @@ func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
 			}
 			var output strings.Builder
 			hashes := map[string]string{"fixtures": digest(fixtureData), "rules": "hash-de-engenharia"}
-			err = collectAndSave(ctx, provider, root, reserved, before, code, "valid", "producao", fixtures, hashes, map[string]string{"fixtures": filepath.Join(root, "cases.json")}, time.Second, &output)
-			if scenario != "completo" {
+			err = collectAndSave(ctx, provider, root, reserved, before, code, "valid", "producao", fixtures, hashes, map[string]string{"fixtures": filepath.Join(root, "cases.json")}, time.Second, time.Minute, &output)
+			interrupted := scenario == "prazo" || scenario == "lento"
+			if scenario != "completo" && !interrupted {
 				if err == nil || output.Len() != 0 {
 					t.Fatalf("publicou coleta inválida: %v %s", err, output.String())
 				}
 				return
 			}
-			if err != nil {
+			if !interrupted && err != nil || interrupted && err == nil {
 				t.Fatal(err)
 			}
 			path := strings.TrimSpace(output.String())
@@ -291,6 +308,15 @@ func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
 			if err != nil || strictJSON(data, &provenance) != nil || provenance["code_sha256"] != code || provenance["reserved_before"] != before || provenance["reserved_after"] != before || provenance["training_allowed"] != false || provenance["human_review"] != "pendente" {
 				t.Fatal("proveniência ausente, divergente ou aprovada indevidamente")
 			}
+			if provenance["interrupted"] != interrupted || provenance["identity_after_verified"] == interrupted || provenance["global_ms"] != float64(time.Minute.Milliseconds()) {
+				t.Fatal("diagnóstico de prazo ou identidade incorreto")
+			}
+			if interrupted && (provenance["status"] != "incompleta" || !collection.Cases[0].Error) {
+				t.Fatal("prazo aprovou a coleta ou descartou o diagnóstico")
+			}
+			if interrupted && (len(collection.Cases) != 2 || !collection.Cases[1].Error || len(collection.Cases[1].Rounds) != 0) {
+				t.Fatal("prazo retirou caso do denominador ou iniciou outra rodada")
+			}
 			for _, saved := range []string{path, provenancePath, filepath.Dir(path)} {
 				info, err := os.Stat(saved)
 				want := os.FileMode(0600)
@@ -303,10 +329,28 @@ func TestColetaGravaArquivosIntegroOuRecusaMudanca(t *testing.T) {
 			}
 			rules := Rules{Cases: []CaseRules{{ID: "falso", Criteria: []Criterion{{ID: "texto", Category: "engenharia", Contains: "Resposta sintética"}}}}}
 			results := evaluate(context.Background(), fixtures, rules, "valid", "producao", &collection, time.Second)
-			if results[1].Status != "ok" || results[1].Passed != 1 {
+			if !interrupted && (results[1].Status != "ok" || results[1].Passed != 1) || interrupted && (results[1].Status == "ok" || results[1].Passed != 0) {
 				t.Fatalf("coleta gravada não passou no replay: %+v", results)
 			}
 		})
+	}
+}
+
+func TestOrcamentoDeColetaConsideraQuantidadeSemAlterarReplay(t *testing.T) {
+	budget, err := collectionTimeout(31, 90*time.Second, time.Minute, false)
+	if err != nil || budget != 31*90*time.Second+15*time.Second {
+		t.Fatalf("orçamento não cobre valid: %s %v", budget, err)
+	}
+	if _, err := collectionTimeout(100, 90*time.Second, time.Minute, false); err == nil {
+		t.Fatal("lote excedeu teto de duas horas sem pedir seleção explícita")
+	}
+	if budget, err := collectionTimeout(31, 90*time.Second, 10*time.Minute, true); err != nil || budget != 10*time.Minute {
+		t.Fatal("não preservou orçamento explícito")
+	}
+	for _, args := range [][]string{{"--timeout", "6m"}, {"--case-timeout", "31s"}, {"--mode", "collect", "--allow-local-collection", "--timeout", "3h"}, {"--mode", "collect", "--allow-local-collection", "--case-timeout", "4m"}} {
+		if err := run(args, io.Discard); err == nil || !strings.Contains(err.Error(), "prazos inválidos") {
+			t.Fatalf("modo não preservou teto próprio: %v %v", args, err)
+		}
 	}
 }
 

@@ -27,6 +27,12 @@ proxy, redirecionamento e rotas de download. Testes desta entrega MUST usar serv
 - **THEN** a coleta preserva hashes dos pedidos após wrapper e todas as rodadas para replay
 - **AND** não aplica propostas nem grava o livro
 
+#### Scenario: Orçamento de coleta e diagnóstico de interrupção
+- **WHEN** a coleta possui muitos casos ou vence o prazo global
+- **THEN** seus padrões e tetos são distintos dos modos app/replay e consideram o tamanho do split
+- **AND** diagnóstico parcial é salvo como incompleto e reprovado somente se fontes e reservado permanecerem íntegros
+- **AND** a interrupção não inicia novas chamadas de modelo nem reduz o denominador
+
 ### Requirement: Critérios e modelo permanecem propostas até revisão
 O laboratório MUST distinguir infraestrutura testada de avaliação executada e não
 preencher aprovação humana, liberar treinamento ou escolher automaticamente modelo-base.

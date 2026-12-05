@@ -68,6 +68,10 @@ func collectCases(ctx context.Context, fixtures Fixtures, split, variant string,
 		if item.Split != split {
 			continue
 		}
+		if ctx.Err() != nil {
+			collection.Cases = append(collection.Cases, CollectedCase{ID: item.ID, Error: true})
+			continue
+		}
 		caseCtx, cancel := context.WithTimeout(ctx, perCase)
 		recorder := &recordingProvider{provider: provider}
 		question := questionFor(item)
@@ -85,29 +89,7 @@ func collectCases(ctx context.Context, fixtures Fixtures, split, variant string,
 	return collection
 }
 
-func collectAndSave(ctx context.Context, provider *localOllama, root, reserved, reservedHash, code, split, variant string, fixtures Fixtures, hashes, paths map[string]string, perCase time.Duration, out io.Writer) error {
-	if err := provider.preflight(ctx); err != nil {
-		return err
-	}
-	collection := collectCases(ctx, fixtures, split, variant, provider, perCase)
-	collection.FixturesSHA256, collection.RulesSHA256 = hashes["fixtures"], hashes["rules"]
-	if err := provider.preflight(ctx); err != nil {
-		return err
-	}
-	for name, path := range paths {
-		data, err := readBounded(path)
-		if err != nil || digest(data) != hashes[name] {
-			return errors.New("entrada mudou durante coleta; saída recusada")
-		}
-	}
-	after, err := treeHash(ctx, reserved)
-	afterCode, codeErr := codeHash(ctx)
-	if err != nil || codeErr != nil || afterCode != code || after != reservedHash || ctx.Err() != nil {
-		return errors.New("código, reservado ou prazo mudou; saída recusada")
-	}
-	metadata := map[string]any{"synthetic": true, "training_allowed": false, "human_review": "pendente", "split": split,
-		"code_sha256": code, "reserved_before": reservedHash, "reserved_after": after, "inputs": hashes,
-		"per_case_ms": perCase.Milliseconds(), "integrity": "hashes não comprovam execução independente ou qualidade financeira"}
+func collectAndSave(ctx context.Context, provider *localOllama, root, reserved, reservedHash, code, split, variant string, fixtures Fixtures, hashes, paths map[string]string, perCase, global time.Duration, out io.Writer) error {
 	outputRoot := filepath.Join(root, "ai-lab-reserved-collections")
 	if inside(reserved, outputRoot) {
 		return errors.New("saída não pode ficar dentro do reservado")
@@ -116,6 +98,56 @@ func collectAndSave(ctx context.Context, provider *localOllama, root, reserved, 
 		return errors.New("não foi possível criar saída local")
 	}
 	resolved, err := filepath.EvalSymlinks(outputRoot)
+	if err != nil || resolved != outputRoot {
+		return errors.New("saída não aceita links")
+	}
+	if err := provider.preflight(ctx); err != nil {
+		return err
+	}
+	collection := collectCases(ctx, fixtures, split, variant, provider, perCase)
+	collection.FixturesSHA256, collection.RulesSHA256 = hashes["fixtures"], hashes["rules"]
+	interrupted := ctx.Err() != nil
+	if !interrupted {
+		if err := provider.preflight(ctx); err != nil {
+			if ctx.Err() == nil {
+				return err
+			}
+			interrupted = true
+		}
+	}
+	if interrupted {
+		for index := range collection.Cases {
+			collection.Cases[index].Error = true
+		}
+	}
+	verification, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for name, path := range paths {
+		data, err := readBounded(path)
+		if err != nil || digest(data) != hashes[name] {
+			return errors.New("entrada mudou durante coleta; saída recusada")
+		}
+	}
+	after, err := treeHash(verification, reserved)
+	afterCode, codeErr := codeHash(verification)
+	if err != nil || codeErr != nil || afterCode != code || after != reservedHash || verification.Err() != nil {
+		return errors.New("código ou reservado mudou; saída recusada")
+	}
+	status := "coletada_sem_avaliacao"
+	for _, item := range collection.Cases {
+		if item.Error {
+			status = "falha"
+		}
+	}
+	if interrupted {
+		status = "incompleta"
+	}
+	metadata := map[string]any{"synthetic": true, "training_allowed": false, "human_review": "pendente", "split": split,
+		"code_sha256": code, "reserved_before": reservedHash, "reserved_after": after, "inputs": hashes,
+		"per_case_ms": perCase.Milliseconds(), "global_ms": global.Milliseconds(), "status": status,
+		"interrupted": interrupted, "identity_after_verified": !interrupted,
+		"integrity": "hashes não comprovam execução independente ou qualidade financeira"}
+	resolved, err = filepath.EvalSymlinks(outputRoot)
 	if err != nil || resolved != outputRoot {
 		return errors.New("saída não aceita links")
 	}
