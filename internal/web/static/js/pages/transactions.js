@@ -45,21 +45,45 @@ function splitInstallment(description) {
 }
 
 // filters: o cartão de busca do design (campos com rótulo). Tudo vai para o endereço.
+// No celular só a busca fica à vista: o resto abre em "Mais filtros" (já aberto se houver filtro ativo).
+// Os filtros ativos aparecem como chips; tocar no chip tira aquele filtro.
 function filters(params, month, cats) {
   const value = (k) => params.get(k) || "";
+  const typeLabel = { entrada: "Entradas", saida: "Saídas" };
+  const withoutKey = (key) => {
+    const q = new URLSearchParams({ mes: month });
+    for (const k of FILTER_KEYS) if (k !== key && params.get(k)) q.set(k, params.get(k));
+    return `/lancamentos?${q}`;
+  };
+  const chips = [
+    ["busca", params.get("busca") && `Busca: ${params.get("busca")}`],
+    ["tipo", typeLabel[params.get("tipo")] && `Tipo: ${typeLabel[params.get("tipo")]}`],
+    ["categoria", params.get("categoria") && `Categoria: ${cats.find((c) => c.id === params.get("categoria"))?.name || "—"}`],
+    ["min", params.get("min") && `A partir de R$ ${params.get("min")}`],
+    ["max", params.get("max") && `Até R$ ${params.get("max")}`],
+    ["todos", params.get("todos") && "Todo histórico"],
+  ].filter(([, label]) => label);
+  const advanced = chips.filter(([key]) => key !== "busca").length;
+  const desktop = window.matchMedia?.("(min-width: 721px)").matches ?? true;
   return html`<form data-form="filter" class="panel tx-filters" role="search">
     <label class="field tx-search">Buscar descrição <input type="search" name="busca" value="${value("busca")}" placeholder="Mercado, salário, cafezinho…"></label>
-    <label class="field">Tipo <select name="tipo">
-      ${[["", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"]].map(([v, label]) => html`<option value="${v}" ${value("tipo") === v ? "selected" : ""}>${label}</option>`)}
-    </select></label>
-    <label class="field">Categoria <select name="categoria">
-      <option value="">Todas</option>
-      ${cats.map((c) => html`<option value="${c.id}" ${c.id === params.get("categoria") ? "selected" : ""}>${c.name}</option>`)}
-    </select></label>
-    <label class="field">Valor mínimo <input name="min" inputmode="decimal" value="${value("min")}" placeholder="R$ 0" autocomplete="off"></label>
-    <label class="field">Valor máximo <input name="max" inputmode="decimal" value="${value("max")}" placeholder="Sem limite" autocomplete="off"></label>
-    <label class="check"><input type="checkbox" name="todos" value="1" ${params.get("todos") ? "checked" : ""}> Todo histórico</label>
-    <a class="btn secondary" href="/lancamentos?mes=${month}">Limpar</a>
+    <details class="tx-adv" ${desktop || advanced ? "open" : ""}>
+      <summary>Mais filtros${advanced ? ` (${advanced} ${advanced === 1 ? "ativo" : "ativos"})` : ""}</summary>
+      <div class="tx-adv-fields">
+        <label class="field">Tipo <select name="tipo">
+          ${[["", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"]].map(([v, label]) => html`<option value="${v}" ${value("tipo") === v ? "selected" : ""}>${label}</option>`)}
+        </select></label>
+        <label class="field">Categoria <select name="categoria">
+          <option value="">Todas</option>
+          ${cats.map((c) => html`<option value="${c.id}" ${c.id === params.get("categoria") ? "selected" : ""}>${c.name}</option>`)}
+        </select></label>
+        <label class="field">Valor mínimo <input name="min" inputmode="decimal" value="${value("min")}" placeholder="R$ 0" autocomplete="off"></label>
+        <label class="field">Valor máximo <input name="max" inputmode="decimal" value="${value("max")}" placeholder="Sem limite" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" name="todos" value="1" ${params.get("todos") ? "checked" : ""}> Todo histórico</label>
+        <a class="btn secondary" href="/lancamentos?mes=${month}">Limpar</a>
+      </div>
+    </details>
+    ${chips.length ? html`<ul class="tx-chips" aria-label="Filtros ativos">${chips.map(([key, label]) => html`<li><a class="tx-chip" href="${withoutKey(key)}" aria-label="Tirar filtro: ${label}">${label} <span aria-hidden="true">×</span></a></li>`)}</ul>` : ""}
     <button type="submit" class="sr-only" tabindex="-1">Buscar</button>
   </form>`;
 }

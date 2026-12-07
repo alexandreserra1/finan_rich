@@ -1975,3 +1975,45 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
   #app :not(.lp-faq) > details > summary { padding-block: 12px; }
   .icon-btn { width: 36px; height: 36px; }
 }
+
+/* Início, Movimentos, Contas e Metas no celular: o conteúdo útil vem antes do enfeite. */
+.tx-adv > summary { display: none; } /* no computador os filtros ficam sempre à mostra */
+.tx-adv { flex: 1 1 100%; }
+.tx-adv-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.tx-chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; margin: 0; padding: 0; list-style: none; }
+.tx-chip { display: inline-flex; align-items: center; gap: .4em; min-height: 32px; padding: 0 12px; border: 1px solid var(--accent-line); border-radius: 99px; background: var(--surface-2); color: var(--text); font-size: 13px; text-decoration: none; }
+.tx-chip:hover { border-color: var(--border-2); color: var(--text); }
+.home-insights-more { display: none; }
+@media (max-width: 720px) {
+  .tx-chips { display: flex; } /* no celular os filtros ativos aparecem como chips */
+  .tx-adv > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+  .tx-adv:not([open]) .tx-adv-fields { display: none; }
+  .tx-filters { padding: 14px; gap: 8px; }
+  .tx-adv-fields .field { flex-basis: calc(50% - 6px); }
+  .tx-chip { min-height: 36px; }
+  /* Início */
+  .home-overview { gap: 10px; margin-bottom: 10px; }
+  .home-overview > .primary { min-height: 150px; padding: 20px; }
+  .home-flow { grid-template-columns: 1fr 1fr; }
+  .home-flow .metric { padding: 14px; }
+  .home-flow .metric + .metric { border-top: 0; border-left: 1px solid var(--border); }
+  .home-estimate.is-empty { gap: 8px; padding: 14px 16px; }
+  .home-estimate.is-empty h3 { margin-bottom: 4px; }
+  .home-estimate.is-empty p { margin: 4px 0; }
+  .home-explanation { padding: 0 16px; border-width: 0; border-top: 1px solid var(--border); border-radius: 0; }
+  .home-explanation summary { display: flex; align-items: center; min-height: 44px; }
+  .home-insight-list:not(.open) .home-insight:nth-child(n+2) { display: none; }
+  .home-insights-more { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin-top: 12px; }
+  .home-insight { padding: 14px; }
+  /* Contas e Metas */
+  .credit-stage { min-height: 170px; padding: 22px 18px; }
+  .credit-stage::before { width: 220px; height: 220px; }
+  .credit-stage .rich-card { max-width: 250px; padding: 14px; border-radius: 14px; }
+  .credit-stage .rc-logo { font-size: 24px; } .credit-stage .rc-chiprow { margin: 12px 0 8px; }
+  .credit-stage .rc-number { font-size: 12px; } .credit-stage .rc-bottom { margin-top: 8px; }
+  .credit-info { padding: 20px; }
+  .acct-card { padding: 18px; }
+  .goal-art { height: 56px; margin-bottom: 12px; font-size: 44px; }
+  .goal-art svg { width: 40px; height: 40px; }
+  .goal-empty-art, .acct-empty-art { min-height: 140px; }
+}
