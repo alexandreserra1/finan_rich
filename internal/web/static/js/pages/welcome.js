@@ -94,9 +94,9 @@ export function render({ ledger, params }) {
           </div>
           ${isApp ? html`<p class="lock-offer small" data-lock-offer><strong>Seus dados ficam neste aparelho.</strong> Proteja o app com a digital, o rosto ou uma senha: <a href="/configuracoes?bloquear=1">proteger agora</a>.</p>` : ""}
           <div class="first-use-actions">
+            <a class="btn" href="/?passo=1">Começar agora</a>
             <a class="btn secondary" href="/importar">Importar e revisar um extrato</a>
             <a class="btn secondary" href="/lancamentos?novo=1">Registrar um movimento</a>
-            <a class="btn" href="/?passo=1">Começar agora</a>
             <button type="button" class="link plain" data-action="finish">Pular e ir para o Painel</button>
           </div>
         </div>
