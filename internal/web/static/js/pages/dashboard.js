@@ -75,13 +75,13 @@ export function render(ctx) {
           ${metric("Saídas do mês", money(summary.outCents), "O que saiu nos registros deste mês", { href: "/lancamentos?tipo=saida" })}
         </div>
       </div>
-      ${home ? html`<div class="panel home-estimate">
+      ${home ? html`<div class="panel home-estimate ${home.estimateAvailable ? "" : "is-empty"}">
         <div><h3>Estimativa de orçamento</h3>
           ${home.estimateAvailable ? html`<strong class="home-estimate-value ${home.freeCents < 0 ? "neg" : ""}">${money(home.freeCents)}</strong>
             <p>${home.freeCents < 0 ? "O orçamento estimado já ficou negativo." : html`Referência por dia: <b>${money(home.perDayCents)}</b> até o fim do mês.`}</p>`
             : html`<p class="home-estimate-unavailable">Sem estimativa por enquanto</p><p>${home.estimateReason}</p>
               ${ledger.debts.some((debt) => !debt.deleted && debt.balanceCents > 0) ? html`<p><a href="/dividas">Ver o plano deste mês em Dívidas ${ARROW}</a></p>` : ""}`}
-          <p class="small muted">Estimativa com os registros disponíveis. Dados que faltam mudam o resultado.</p>
+          ${home.estimateAvailable ? html`<p class="small muted">Estimativa com os registros disponíveis. Dados que faltam mudam o resultado.</p>` : ""}
         </div>
         <details class="home-explanation"><summary>Como calculamos</summary>
           <p>O saldo do mês compara entradas e saídas. O saldo das contas considera apenas as contas cadastradas e seus movimentos.</p>
@@ -109,6 +109,7 @@ export function render(ctx) {
         <a class="brief-main" href="${insight.link}"><strong>${insight.agent.name}</strong><h3>${insight.title}</h3><ul>${insight.lines.map((line) => html`<li>${line}</li>`)}</ul><span class="small">Ver detalhes ${ARROW}</span></a>
         ${askLink(insight, insight.title)}
       </article>`)}</div>
+      ${home.insights.length > 1 ? html`<button type="button" class="link plain home-insights-more" data-more-insights aria-expanded="false" aria-controls="atencao">Ver mais ${home.insights.length - 1} ${home.insights.length === 2 ? "achado" : "achados"}</button>` : ""}
     </section>` : ""}
 
     <section class="panel home-entry" aria-labelledby="home-entry-title">
@@ -159,6 +160,14 @@ export function bind(root, ctx) {
     welcome.bind(root, ctx);
     return;
   }
+  // No celular só o primeiro achado fica à vista; o botão mostra os outros (no computador o botão some).
+  const more = root.querySelector("[data-more-insights]");
+  more?.addEventListener("click", () => {
+    const list = root.querySelector("#atencao");
+    const open = list.classList.toggle("open");
+    more.setAttribute("aria-expanded", String(open));
+    more.textContent = open ? "Ver só o principal" : `Ver mais ${list.children.length - 1} ${list.children.length === 2 ? "achado" : "achados"}`;
+  });
   root.querySelector('[data-form="quick-entry"]')?.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.currentTarget;
