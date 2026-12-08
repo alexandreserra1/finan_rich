@@ -42,5 +42,20 @@ Vi com atenção Copilot, Nubank, Monarch, Linear e Transitions (as outras só c
   Possível melhoria futura: esqueleto de carregamento.
 
 ## Não verificado
-iPhone real, APK no emulador, login real do Google, landing inteira em todas as larguras (olhei só o topo e o
-início no celular claro).
+iPhone real, APK no emulador e login real do Google. A landing foi percorrida inteira em 390, 768 e 1440 px, claro e
+escuro (fatias de tela), mas olhei as imagens só do celular claro (7 fatias), do desktop claro (topo) e do celular
+escuro (uma fatia); nos demais, o script mediu rolagem lateral (nenhuma) e erros de JavaScript (nenhum).
+
+## Auditoria da landing (8 dez 2026)
+
+Sem alteração de código. Proposta clara, identidade do Rich (cobalto, papel quente, amarelo, Manrope e DM Sans)
+consistente com o app, avisos honestos ("exemplo", "visual ilustrativo", retratos gerados por IA, "a Rich não é banco"),
+comparativo de confiança e botões de ação no topo, no meio e no fim. Alturas: 13.826 px (390), 13.054 (768), 8.762 (1440).
+
+Para decisão do Alexandre (não mexi, porque envolve promessa pública):
+- **Privacidade da IA.** A landing diz "Nenhum servidor da Rich guarda seus lançamentos" e "a IA pode rodar no seu
+  computador ou com uma chave grátis sua". A página de privacidade explica que a "Rich grátis" já vem ligada: a
+  pergunta passa por um intermediário na Vercel até o Groq, nos EUA, sem ser guardada. Sugestão: uma linha no FAQ
+  ("A IA vê meus dados?") alinhada à página de privacidade, para a landing não prometer menos do que acontece.
+- **Time no celular.** Os três retratos ocupam ~1.900 px. Um carrossel com rolagem lateral cortaria ~1.200 px, ao
+  custo de esconder dois personagens; só vale se a conversão pedir.
