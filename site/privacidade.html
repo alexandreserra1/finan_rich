@@ -17,7 +17,7 @@
 <body>
 <main>
   <h1>Política de privacidade</h1>
-  <p class="muted">Rich · atualizada em 23 de outubro de 2026</p>
+  <p class="muted">Rich · atualizada em 8 de dezembro de 2026</p>
 
   <p>A Rich é um app de finanças pessoais gratuito, com o código à vista em
     <a href="https://github.com/alexandreserra1/finan_rich">github.com/alexandreserra1/finan_rich</a>.
@@ -54,16 +54,29 @@
 
   <section>
     <h2>Consultor com IA</h2>
-    <p>Quando você pergunta ao consultor na nuvem, o app troca nomes de lojas, pessoas, dívidas e metas por apelidos
-      antes de enviar ("Loja AB", "Dívida 1") e deixa as notas de fora. Na opção "Rich grátis", a pergunta
-      passa por um intermediário na Vercel até o Groq, que não usa os dados para treinar modelos. Os dois ficam
-      nos Estados Unidos: é lá que a pergunta, já com apelidos, é processada. O intermediário
-      não guarda as perguntas. Se você usar a sua própria chave de IA, a pergunta vai direto para o provedor que você
-      escolheu.</p>
+    <p>Perguntas de número (quanto gastei, quanto falta) o próprio app responde, sem enviar nada. Quando você
+      pergunta ao consultor na nuvem, o app troca nomes de lojas, pessoas, dívidas, credores, metas e categorias
+      criadas por você por apelidos antes de enviar ("Loja AB", "Dívida 1") e deixa as notas de fora. Valores, datas,
+      categorias padrão e o texto da sua pergunta vão junto: o que você escrever na pergunta não é trocado por
+      apelido, então evite incluir dados pessoais.</p>
+    <p>Na opção "Rich grátis", a pergunta passa por um intermediário da Rich na Vercel até um provedor de IA grátis de
+      terceiros. Hoje o primeiro é o Groq; se a cota dele acabar, o intermediário pode tentar Gemini, Cerebras,
+      OpenRouter ou Cloudflare Workers AI. O intermediário não grava o texto das perguntas nem das respostas. Ele
+      registra, por resposta, só o provedor, o modelo, a quantidade de texto de entrada e de saída, o tempo, quem do
+      time respondeu e um resumo (hash) do identificador do aparelho; esse registro fica no painel de logs da
+      Vercel. Para limitar abusos, o intermediário também conta pedidos por aparelho e por rede, na memória.</p>
+    <p>A Vercel e os provedores de IA são empresas de fora do aparelho e têm regras próprias de registro, retenção e
+      uso dos dados, que a Rich não controla; a pergunta pode ser processada nos Estados Unidos ou em outros países.
+      Como exemplo, a documentação do Groq (console.groq.com/docs/your-data, lida em 7 de dezembro de 2026) diz que, por
+      padrão, ele não retém dados de inferência, mas pode guardar registros de confiabilidade e abuso por até 30 dias
+      e processar dados nos Estados Unidos e em outros países. A Rich não promete anonimato completo nem ausência de
+      registro nesses serviços. Se você usar a sua própria chave de IA, a pergunta vai direto para o provedor que você
+      escolheu, com as regras dele.</p>
     <p>No app e no site, a "Rich grátis" já vem ligada: o Consultor conversa sem conta e sem chave, e só envia algo
       quando você faz uma pergunta. Junto vai um identificador aleatório deste aparelho, que serve só para dividir o
       limite grátis entre as pessoas. Para não enviar nada, desligue em Ajustes → O time e a inteligência: o time
-      continua respondendo com as contas do próprio app. No computador, a IA na nuvem só liga se você escolher.</p>
+      continua respondendo com as contas do próprio app. No computador, a IA na nuvem só liga se você escolher, e
+      a IA local (como o Ollama) roda só no seu aparelho.</p>
     <p>Para saber a Selic, o CDI e o IPCA do dia, o app consulta a página pública de taxas do Banco Central
       (api.bcb.gov.br) uma vez por dia. Nenhum dado seu vai nesse pedido.</p>
   </section>
