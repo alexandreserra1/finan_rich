@@ -110,6 +110,24 @@ try {
   await page.selectOption(".welcome select[name=category_id]", { index: 0 });
   await page.click(".welcome button[type=submit]");
   await page.waitForSelector(".welcome .onb-list li:has-text('Aluguel')");
+  // Vencendo hoje e ainda não no saldo: o lançamento de hoje já nasce.
+  await page.click(".welcome summary:has-text('Adicionar outro')");
+  await page.fill(".welcome input[name=description]", "Conta de hoje");
+  await page.fill(".welcome input[name=amount]", "17");
+  await page.fill(".welcome input[name=day]", String(todayDay));
+  await page.check(".welcome input[name=in_balance][value=nao]");
+  await page.click(".welcome button[type=submit]");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Conta de hoje')");
+  // Vencimento futuro neste mês: não pergunta nada e não gera lançamento antes da data.
+  if (todayDay < 28) {
+    await page.click(".welcome summary:has-text('Adicionar outro')");
+    await page.fill(".welcome input[name=description]", "Conta futura");
+    await page.fill(".welcome input[name=amount]", "70");
+    await page.fill(".welcome input[name=day]", String(todayDay + 1));
+    ok(await page.locator(".welcome [data-in-balance]").isHidden(), "vencimento que ainda vai chegar não pergunta sobre o saldo");
+    await page.click(".welcome button[type=submit]");
+    await page.waitForSelector(".welcome .onb-list li:has-text('Conta futura')");
+  }
   await page.click(".welcome [data-action=next]");
   await page.waitForSelector(".welcome:has-text('Passo 4 de 6')");
 
@@ -135,7 +153,7 @@ try {
   const [accts, rec, prefs, debts, goals, txs] = await Promise.all(["account", "recurring", "pref", "debt", "goal", "transaction"].map(records));
   const split = prefs.find((p) => p.id === "split")?.value;
   const clt = rec.find((r) => r.description === "Salário CLT"), pj = rec.find((r) => r.description === "Salário PJ"), rent = rec.find((r) => r.description === "Aluguel");
-  ok(rec.length === 3 && clt?.kind === "entrada" && clt.amountCents === 400000 && clt.day === 1 && pj?.amountCents === 100000 && pj.day === 2,
+  ok(rec.length >= 3 && clt?.kind === "entrada" && clt.amountCents === 400000 && clt.day === 1 && pj?.amountCents === 100000 && pj.day === 2,
     "duas fontes de renda viram duas recorrências");
   ok(clt.accountId === accts[0].id && rent?.kind === "saida" && rent.amountCents === 120000 && rent.day === 10 && rent.accountId === accts[0].id,
     "renda e gasto fixo ficam ligados à conta");
@@ -143,6 +161,9 @@ try {
   ok(pj.start === curMonth, "ainda não está no saldo: conta neste mês");
   ok(txs.filter((t) => t.date.startsWith(curMonth) && t.description === "Salário CLT").length === 0, "o salário que já está no saldo não vira lançamento extra");
   ok(todayDay < 2 || txs.some((t) => t.description === "Salário PJ" && t.date.startsWith(curMonth)), "o que ainda não está no saldo vira lançamento do mês");
+  const hoje = rec.find((r) => r.description === "Conta de hoje"), futura = rec.find((r) => r.description === "Conta futura");
+  ok(hoje?.start === curMonth && txs.some((t) => t.description === "Conta de hoje" && t.date === `${curMonth}-${pad(todayDay)}`), "recorrência na data atual gera o lançamento de hoje (não é só previsão)");
+  ok(todayDay >= 28 || (futura?.start === curMonth && !txs.some((t) => t.description === "Conta futura")), "recorrência futura fica só cadastrada, sem lançamento antes da data");
   ok(split?.necessidades === 55 && split?.desejos === 25 && split?.investimentos === 20, "passo 4 salvou a divisão do salário");
   ok(debts.length === 1 && debts[0].monthlyRateBp === 1000 && debts[0].minPaymentCents === 20000, "passo 5 cadastrou a dívida");
   ok(goals.length === 1 && goals[0].name === "Reserva de emergência" && goals[0].targetCents === 600000, "passo 6 criou a meta");
@@ -150,6 +171,12 @@ try {
   await page.reload();
   await page.waitForSelector('[data-section="money-now"]');
   ok(await page.locator(".welcome").count() === 0, "depois do guia, o Painel abre normal");
+  // Quem já usa o app não vê o guia: lançamento, recorrência ou o fim do guia bastam; só registros apagados não contam.
+  const showFn = (ledger) => page.evaluate(async (l) => (await import("/static/js/pages/welcome.js")).show({ ledger: l, params: new URLSearchParams() }), ledger);
+  const empty = { transactions: [], recurring: [], prefs: [] };
+  ok(await showFn(empty) === true && await showFn({ ...empty, transactions: [{ id: "x", deleted: true }] }) === true, "sem nada (ou só com registros apagados), o guia abre");
+  ok(await showFn({ ...empty, transactions: [{ id: "x" }] }) === false && await showFn({ ...empty, recurring: [{ id: "r" }] }) === false
+    && await showFn({ ...empty, prefs: [{ id: "primeiro-uso" }] }) === false, "usuário existente (lançamento, recorrência ou guia concluído) não vê o guia de novo");
   // Conta existente: reabrir o guia mostra o que já há, sem duplicar.
   await page.goto(`${B}/?passo=1`);
   await page.waitForSelector(".welcome .onb-list li:has-text('Nubank')");
