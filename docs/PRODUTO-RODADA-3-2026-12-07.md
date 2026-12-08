@@ -55,7 +55,20 @@ comparativo de confiança e botões de ação no topo, no meio e no fim. Alturas
 Para decisão do Alexandre (não mexi, porque envolve promessa pública):
 - **Privacidade da IA.** A landing diz "Nenhum servidor da Rich guarda seus lançamentos" e "a IA pode rodar no seu
   computador ou com uma chave grátis sua". A página de privacidade explica que a "Rich grátis" já vem ligada: a
-  pergunta passa por um intermediário na Vercel até o Groq, nos EUA, sem ser guardada. Sugestão: uma linha no FAQ
-  ("A IA vê meus dados?") alinhada à página de privacidade, para a landing não prometer menos do que acontece.
+  pergunta passa por um intermediário na Vercel até o Groq, nos EUA, sem ser guardada. Resolvido no PR #102
+  (separado desta rodada): FAQ "A IA vê os meus dados?" e página de privacidade conferidas contra o código.
 - **Time no celular.** Os três retratos ocupam ~1.900 px. Um carrossel com rolagem lateral cortaria ~1.200 px, ao
   custo de esconder dois personagens; só vale se a conversão pedir.
+
+## Tags de status (8 dez 2026)
+"parece já lançado" (Importar) e "quitada" (Dívidas) usavam regras mortas (`--c` sem uso) e saíam com o estilo neutro.
+Agora têm fundo e texto próprios, dos tokens de aviso e de positivo. A tag continua dizendo o significado por texto,
+não só pela cor. Contraste medido no navegador (texto de 11 px, mínimo 4,5:1): claro de 4,97 a 6,02; escuro de 6,38
+a 8,53. Ainda existem três definições de `.tag` no CSS; só as cores de status foram corrigidas.
+
+## Validação do guia de seis passos
+`e2e/budget.test.mjs` cobre: pular tudo, duplo clique (sem conta duplicada), saldo em centavos, rendas com a pergunta
+"já está no saldo?", voltar e avançar, gasto fixo, divisão, dívida, meta, meses de início das recorrências,
+recorrência com vencimento hoje (gera o lançamento de hoje), vencimento futuro (só cadastrada), conta adicionada sem
+rede, usuário existente (não vê o guia de novo; reabrir não cria conta repetida) e os seis passos em 320 e 390 px.
+Fica de fora: recorrência nos dias 29 a 31 em meses curtos (regra em Go, não alterada) e aparelho real.
