@@ -597,8 +597,6 @@ label.file-button.primary-file:hover { background: var(--primary-hi); }
 .import-table select.needs { border-color: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 25%, transparent); }
 .import-table td small { display: block; margin-top: .2rem; }
 .import-table input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; }
-.tag.status-importado, .tag.status-fatura { --c: var(--muted); }
-.tag.status-duplicado { --c: var(--warn); }
 .import-table td.primary { width: 45%; }
 .import-table input[data-field="description"] { min-width: 240px; }
 @media (max-width: 720px) {
@@ -814,7 +812,6 @@ td.num, .num { white-space: nowrap; }
 .bank-accounts button { justify-content: space-between; display: flex; text-align: left; }
 .calendar .year-row th { text-align: left; background: var(--surface-2); color: var(--text); font-size: .85rem; letter-spacing: .02em; }
 .calendar td .tag { font-size: .7rem; }
-.tag.ok { --c: var(--accent); }
 
 /* ---------- Painel (Esmeralda) ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1497,6 +1494,9 @@ input.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .tag { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--border); border-radius: 99px; background: var(--inset);
   color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .tag.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+/* Status em Importar e Dívidas: o texto da etiqueta diz o significado; a cor só reforça. Os tokens são os de aviso e de positivo do app. */
+.tag.status-duplicado { background: var(--warn-soft); border-color: transparent; color: var(--warn-text); }
+.tag.ok { background: color-mix(in srgb, var(--pos) 14%, var(--surface)); border-color: transparent; color: var(--pos); }
 .ai-status { display: flex; align-items: baseline; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 10px;
   background: var(--inset); color: var(--text-2); font-size: 13px; }
 .ai-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; align-self: center; }
