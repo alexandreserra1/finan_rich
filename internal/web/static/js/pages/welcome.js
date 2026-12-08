@@ -1,15 +1,19 @@
 // Primeiro uso: sem nenhum lançamento, o Painel mostra um passo a passo curto
 // em vez de uma tela vazia. Cada passo grava com o mesmo ctx.save (e as mesmas
-// regras em Go) das outras telas: salário recorrente, divisão do salário,
-// dívida e meta. O passo fica no endereço (?passo=2), então voltar funciona.
+// regras em Go) das outras telas: conta, renda e gastos fixos (recorrências),
+// divisão do salário, dívida e meta. Tudo é opcional. O passo fica no endereço
+// (?passo=2), então voltar funciona. Cada formulário tem um ID fixo por
+// desenho da tela: clique repetido ou reenvio gravam o mesmo registro.
 import * as finance from "../finance.js";
 import * as lock from "../lock.js";
 import { isApp } from "../device.js";
-import { BUCKETS, SPENDING, currentMonth, html, today } from "../ui.js";
+import { BUCKETS, SPENDING, currentMonth, html, newId, today } from "../ui.js";
+import { ACCOUNT_KINDS } from "./accounts.js";
 
 // Preferência sincronizada: o guia terminou (ou foi pulado) em algum aparelho.
 const DONE = "primeiro-uso";
-const STEPS = ["Quanto você ganha", "Divisão do salário", "Dívidas", "Uma meta"];
+const STEPS = ["Sua conta", "Sua renda", "Gastos fixos", "Orçamento", "Dívidas", "Objetivos"];
+const KINDS = ["corrente", "poupanca", "carteira"]; // cartão tem fatura e fechamento: fica em Contas
 
 export function show({ ledger, params }) {
   if (params.get("passo")) return true;
@@ -29,21 +33,106 @@ const HINTS = {
   investimentos: "reserva de emergência e investimentos",
 };
 
+
+const live = (list) => list.filter((x) => !x.deleted);
+
+// Mês seguinte a um AAAA-MM.
+function nextMonth(key) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// Dinheiro com sinal opcional ("-350,00": conta no negativo), como em Contas.
+function signedMoney(text, label) {
+  const t = text.trim();
+  if (!t) return 0;
+  try { return finance.parseMoney(t.replace(/^-/, "")) * (t.startsWith("-") ? -1 : 1); } catch (err) { throw new Error(`${label}: ${err.message}`); }
+}
+
+// O que já está cadastrado neste passo (vindo do guia ou de antes), com
+// "Continuar" em destaque e o formulário recolhido para adicionar outro.
+function withList(items, empty, addLabel, form) {
+  if (!items.length) return html`<p class="muted small">${empty}</p>${form}`;
+  return html`
+    <ul class="onb-list" aria-label="Já cadastrado">${items.map((i) => html`<li><strong>${i.title}</strong><span class="muted small">${i.detail}</span></li>`)}</ul>
+    <p><button type="button" data-action="next">Continuar</button></p>
+    <details class="onb-more"><summary>${addLabel}</summary>${form}</details>`;
+}
+
+const accountSelect = (accounts, label, pick) => accounts.length
+  ? html`<label class="wide">${label}
+      <select name="account_id"><option value="">Sem conta</option>${accounts.map((a) => html`<option value="${a.id}" ${a.id === pick ? "selected" : ""}>${a.name}</option>`)}</select></label>` : "";
+
+// Se o dia deste mês já passou, a recorrência geraria o lançamento de hoje.
+// Quem já contou isso no saldo da conta escolhe começar só no mês seguinte.
+const inBalance = (checkedYes) => html`
+  <fieldset class="wide onb-balance" data-in-balance hidden>
+    <legend>O valor deste mês já passou do dia. Ele já está no saldo da conta?</legend>
+    <label class="check"><input type="radio" name="in_balance" value="sim" ${checkedYes ? "checked" : ""}> Já está no saldo: começa a contar no mês que vem</label>
+    <label class="check"><input type="radio" name="in_balance" value="nao" ${checkedYes ? "" : "checked"}> Ainda não está: lançar agora</label>
+  </fieldset>`;
+
 function body(step, ledger) {
+  const accounts = live(ledger.accounts);
+  const nonCard = accounts.filter((a) => a.kind !== "cartao");
+  const id = newId(); // um por desenho da tela: reenvio grava o mesmo registro
   switch (step) {
-    case 1:
-      return html`
-        <h2>Quanto você ganha por mês?</h2>
-        <p class="muted">Vira um lançamento de salário que entra sozinho todo mês, no dia do pagamento. Dá para mudar depois em Lançamentos.</p>
-        <form data-form="welcome" class="grid-form">
-          <label class="half">Salário líquido (R$) <input name="amount" required inputmode="decimal" placeholder="3.500,00" autofocus></label>
-          <label class="half">Dia do pagamento <input type="number" name="day" min="1" max="31" value="5" required></label>
-          <button type="submit">Continuar</button>
+    case 1: {
+      const form = html`
+        <form data-form="welcome" class="grid-form" data-id="${id}">
+          <label class="wide">Nome da conta <input name="name" required maxlength="60" placeholder="Ex.: Nubank, Itaú, Carteira" autocomplete="off"></label>
+          <label class="half">Tipo <select name="kind">${KINDS.map((k) => html`<option value="${k}">${ACCOUNT_KINDS[k]}</option>`)}</select></label>
+          <label class="half">Saldo hoje (R$) <input name="initial" inputmode="decimal" placeholder="0,00"></label>
+          <p class="wide small muted onb-note">Saldo é o que tem nela agora, já com tudo que entrou ou saiu este mês. O app soma os próximos lançamentos a partir daí. Pode ser negativo.</p>
+          <button type="submit">Salvar conta</button>
         </form>`;
+      return html`
+        <h2 tabindex="-1">Onde fica o seu dinheiro?</h2>
+        <p class="muted">Comece pela conta que você mais usa. Cartão de crédito e outras contas você adiciona depois em Contas.</p>
+        ${withList(accounts.map((a) => ({ title: a.name, detail: `${ACCOUNT_KINDS[a.kind]} · saldo inicial ${finance.money(a.initialCents || 0)}` })),
+          "Se preferir, pule: dá para cadastrar a conta depois.", "Adicionar outra conta", form)}`;
+    }
     case 2: {
+      const incomes = live(ledger.recurring).filter((r) => r.kind === "entrada");
+      const form = html`
+        <form data-form="welcome" class="grid-form" data-id="${id}">
+          <label class="wide">De onde vem <input name="description" required maxlength="80" value="${incomes.length ? "" : "Salário"}" placeholder="Ex.: Salário, PJ, Aluguel recebido"></label>
+          <label class="half">Valor líquido (R$) <input name="amount" required inputmode="decimal" placeholder="3.500,00"></label>
+          <label class="half">Dia do pagamento <input type="number" name="day" min="1" max="31" value="5" required></label>
+          ${accountSelect(nonCard, "Cai em qual conta?", nonCard[0]?.id)}
+          ${inBalance(nonCard.length > 0)}
+          <button type="submit">Salvar renda</button>
+        </form>`;
+      return html`
+        <h2 tabindex="-1">Quanto entra por mês?</h2>
+        <p class="muted">Vira um lançamento que entra sozinho todo mês, no dia do pagamento. Tem mais de uma fonte, como CLT e PJ? Cadastre uma de cada vez.</p>
+        ${withList(incomes.map((r) => ({ title: r.description, detail: `${finance.money(r.amountCents)} · todo dia ${r.day}` })),
+          "Se preferir, pule: você pode lançar a renda depois.", "Adicionar outra renda", form)}`;
+    }
+    case 3: {
+      const fixed = live(ledger.recurring).filter((r) => r.kind === "saida");
+      const cats = live(ledger.categories).filter((c) => c.bucket !== "renda").sort((a, b) => SPENDING.indexOf(a.bucket) - SPENDING.indexOf(b.bucket)); // essenciais primeiro: é onde moram aluguel e contas
+      const form = html`
+        <form data-form="welcome" class="grid-form" data-id="${id}">
+          <label class="wide">O que é <input name="description" required maxlength="80" placeholder="Ex.: Aluguel, Internet, Streaming"></label>
+          <label class="half">Valor (R$) <input name="amount" required inputmode="decimal" placeholder="1.200,00"></label>
+          <label class="half">Dia do vencimento <input type="number" name="day" min="1" max="31" value="5" required></label>
+          <label class="wide">Categoria <select name="category_id">${cats.map((c) => html`<option value="${c.id}">${c.name} · ${BUCKETS[c.bucket]}</option>`)}</select></label>
+          ${accountSelect(accounts, "Sai de qual conta?", nonCard[0]?.id)}
+          ${inBalance(accounts.length > 0)}
+          <button type="submit">Salvar gasto fixo</button>
+        </form>`;
+      return html`
+        <h2 tabindex="-1">O que você paga todo mês?</h2>
+        <p class="muted">Aluguel, internet, energia, assinaturas. O app lança cada um no dia do vencimento e você acompanha o que pesa no mês. Nada é cadastrado por você sem pedir.</p>
+        ${withList(fixed.map((r) => ({ title: r.description, detail: `${finance.money(r.amountCents)} · todo dia ${r.day}` })),
+          "Se preferir, pule: dá para adicionar em Lançamentos, na aba Recorrências.", "Adicionar outro gasto fixo", form)}`;
+    }
+    case 4: {
       const split = splitOf(ledger);
       return html`
-        <h2>Como dividir o salário?</h2>
+        <h2 tabindex="-1">Como dividir o salário?</h2>
         <p class="muted">A regra 50/30/20 é um bom começo: metade para o essencial, 30% para o que você gosta e 20% para guardar. Ajuste se a sua realidade for outra (a soma precisa dar 100%).</p>
         <form data-form="welcome" class="grid-form">
           ${SPENDING.map((b) => html`<label class="half">${BUCKETS[b]} (%) <input type="number" name="${b}" min="0" max="100" value="${split[b] ?? 0}" required>
@@ -51,11 +140,11 @@ function body(step, ledger) {
           <button type="submit">Continuar</button>
         </form>`;
     }
-    case 3:
+    case 5:
       return html`
-        <h2>Tem alguma dívida?</h2>
+        <h2 tabindex="-1">Tem alguma dívida?</h2>
         <p class="muted">Cartão, empréstimo, cheque especial… Cadastrando, o app mostra quanto de juros ela gera e qual pagar primeiro. Tem mais de uma? Cadastre a maior agora e as outras em Dívidas.</p>
-        <form data-form="welcome" class="grid-form">
+        <form data-form="welcome" class="grid-form" data-id="${id}">
           <label>Nome <input name="name" required placeholder="Ex.: Cartão de crédito"></label>
           <label class="half">Quanto deve (R$) <input name="balance" required inputmode="decimal"></label>
           <label class="half">Juros ao mês (%) <input name="rate" inputmode="decimal" placeholder="Ex.: 12,5"></label>
@@ -66,9 +155,9 @@ function body(step, ledger) {
         <p><button type="button" class="secondary" data-action="next">Não tenho dívidas</button></p>`;
     default:
       return html`
-        <h2>Uma meta para começar</h2>
+        <h2 tabindex="-1">Um objetivo para começar</h2>
         <p class="muted">Se não sabe por onde começar, a reserva de emergência (3 a 6 meses dos seus gastos) é a primeira meta de quase todo mundo.</p>
-        <form data-form="welcome" class="grid-form">
+        <form data-form="welcome" class="grid-form" data-id="${id}">
           <label class="wide">Nome <input name="name" required maxlength="80" value="Reserva de emergência"></label>
           <label class="half">Quanto quer juntar (R$) <input name="target" required inputmode="decimal" placeholder="10.000,00"></label>
           <label class="half">Prazo <input type="month" name="deadline"></label>
@@ -77,8 +166,8 @@ function body(step, ledger) {
   }
 }
 
-const STEP_HINTS = ["Vira um salário que entra sozinho todo mês.", "50/30/20 ou a sua: essencial, desejos e guardar.",
-  "Mostra os juros e qual pagar primeiro.", "A reserva de emergência é o começo de quase todo mundo."];
+const STEP_HINTS = ["Onde o seu dinheiro fica e quanto tem hoje.", "Quanto entra por mês, de uma ou mais fontes.", "Aluguel, internet, assinaturas.",
+  "50/30/20 ou a sua: essencial, desejos e guardar.", "Mostra os juros e qual pagar primeiro.", "A reserva de emergência é o começo de quase todo mundo."];
 
 export function render({ ledger, params }) {
   // Sem passo escolhido: o estado vazio do Painel, com o começo do guia.
@@ -112,7 +201,7 @@ export function render({ ledger, params }) {
       <ol class="steps" aria-label="Passos">
         ${STEPS.map((s, i) => html`<li class="${i + 1 < step ? "done" : ""}" ${i + 1 === step ? html`aria-current="step"` : ""}>${s}</li>`)}
       </ol>
-      <p class="small muted">Passo ${step} de ${STEPS.length} · leva uns 2 minutos</p>
+      <p class="small muted">Passo ${step} de ${STEPS.length} · tudo é opcional</p>
       ${body(step, ledger)}
       <div class="row welcome-skip">
         ${step < STEPS.length ? html`<button type="button" class="link plain" data-action="next">Pular este passo</button>` : ""}
@@ -136,11 +225,31 @@ export function bind(root, ctx) {
   const offer = root.querySelector("[data-lock-offer]");
   if (offer) lock.status().then((s) => { if (s.on) offer.remove(); }).catch(() => {});
 
+  root.querySelector(".welcome h2")?.focus({ preventScroll: true }); // teclado e leitor de tela começam no título do passo
+
   const form = root.querySelector('[data-form="welcome"]');
   if (!form) return; // estado vazio: só o "Começar agora" e o "Pular"
+  const f = form.elements;
+
+  // Dia que já passou neste mês: pergunta se o valor já está no saldo.
+  const ask = form.querySelector("[data-in-balance]");
+  if (ask) {
+    const sync = () => { ask.hidden = !(Number(f.day.value) >= 1 && Number(f.day.value) <= Number(today().slice(8)) && f.account_id?.value); };
+    f.day.addEventListener("input", sync);
+    f.account_id?.addEventListener("change", sync);
+    sync();
+  }
+  // Com o valor já no saldo, começa só no mês seguinte; senão, neste mês.
+  const startFor = () => (ask && !ask.hidden && f.in_balance.value === "sim" ? nextMonth(currentMonth()) : currentMonth());
+
+  let busy = false;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = form.elements;
+    if (busy) return;
+    busy = true;
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    const id = form.dataset.id || undefined;
     const money = (input, label) => {
       if (!input.value.trim()) return 0;
       try { return finance.parseMoney(input.value); } catch (err) { throw new Error(`${label}: ${err.message}`); }
@@ -148,34 +257,55 @@ export function bind(root, ctx) {
     const quiet = { rerender: false };
     try {
       if (step === 1) {
-        const cats = ctx.ledger.categories.filter((c) => !c.deleted && c.bucket === "renda");
-        const salary = cats.find((c) => /sal[aá]rio/i.test(c.name)) || cats[0];
-        if (!salary) throw new Error("crie uma categoria de renda em Categorias antes");
+        await ctx.save("account", { id, name: f.name.value.trim(), kind: f.kind.value, initialCents: signedMoney(f.initial.value, "saldo") }, null);
+        return; // a tela se redesenha com a conta na lista
+      }
+      if (step === 2 || step === 3) {
+        const income = step === 2;
+        let categoryId = f.category_id?.value;
+        if (income) {
+          const cats = ctx.ledger.categories.filter((c) => !c.deleted && c.bucket === "renda");
+          const salary = cats.find((c) => /sal[aá]rio/i.test(c.name)) || cats[0];
+          if (!salary) throw new Error("crie uma categoria de renda em Categorias antes");
+          categoryId = salary.id;
+        }
         await ctx.save("recurring", {
-          kind: "entrada", description: "Salário", amountCents: money(f.amount, "salário"),
-          categoryId: salary.id, day: Number(f.day.value), start: currentMonth(),
-        }, null, quiet);
-        next();
-      } else if (step === 2) {
+          id, kind: income ? "entrada" : "saida", description: f.description.value.trim(), amountCents: money(f.amount, "valor"),
+          categoryId, day: Number(f.day.value), start: startFor(), accountId: f.account_id?.value || undefined,
+        }, null);
+        return;
+      }
+      if (step === 4) {
         const value = Object.fromEntries(SPENDING.map((b) => [b, Number(f[b].value)]));
         await ctx.save("pref", { id: "split", value }, null, quiet);
         next();
-      } else if (step === 3) {
+      } else if (step === 5) {
         await ctx.save("debt", {
-          name: f.name.value.trim(), creditor: "", balanceCents: money(f.balance, "quanto deve"),
+          id, name: f.name.value.trim(), creditor: "", balanceCents: money(f.balance, "quanto deve"),
           monthlyRateBp: money(f.rate, "juros"), // "12,5" → 1250 pontos-base, como na tela de Dívidas
           minPaymentCents: money(f.min_payment, "parcela"), dueDay: Number(f.due_day.value) || 0,
         }, null, quiet);
         next();
       } else {
         await ctx.save("goal", {
-          name: f.name.value.trim(), targetCents: money(f.target, "valor da meta"), savedCents: 0,
+          id, name: f.name.value.trim(), targetCents: money(f.target, "valor da meta"), savedCents: 0,
           deadline: f.deadline.value || undefined, startDate: today(),
         }, null, quiet);
-        await finish("Pronto! Seu painel está montado. Agora é só lançar os gastos do dia a dia.");
+        await finish(summary(ctx.ledger));
       }
     } catch (err) {
       ctx.error(err);
+      busy = false;
+      button.disabled = false;
     }
   });
+}
+
+// Confirmação ao terminar: diz o que ficou montado, só com o que existe.
+function summary(ledger) {
+  const n = (list) => live(list).length;
+  const parts = [[n(ledger.accounts), "conta", "contas"], [live(ledger.recurring).filter((r) => r.kind === "entrada").length, "renda", "rendas"],
+    [live(ledger.recurring).filter((r) => r.kind === "saida").length, "gasto fixo", "gastos fixos"], [n(ledger.debts), "dívida", "dívidas"], [n(ledger.goals), "meta", "metas"]]
+    .filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);
+  return `Pronto! Seu painel está montado${parts.length ? `: ${parts.join(", ")}` : ""}. Agora é só lançar os gastos do dia a dia.`;
 }

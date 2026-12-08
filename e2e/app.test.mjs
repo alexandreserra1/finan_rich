@@ -321,10 +321,12 @@ try {
     "o primeiro uso oferece o bloqueio do app e o link abre a senha do app (sem repetir ao recarregar)");
   await page.goto(`${APP}/`);
   await page.click(".welcome-empty a[href='/?passo=1']", { timeout: 20000 }); // estado vazio do Painel → começa o guia
-  await page.waitForSelector(".welcome:has-text('Passo 1 de 4')", { timeout: 20000 });
+  await page.waitForSelector(".welcome:has-text('Passo 1 de 6')", { timeout: 20000 });
+  await page.click(".welcome-skip [data-action=next]"); // a conta é opcional: pula
+  await page.waitForSelector(".welcome:has-text('Passo 2 de 6')");
   await page.fill(".welcome input[name=amount]", "3.000");
   await page.click(".welcome button[type=submit]");
-  await page.waitForSelector(".welcome:has-text('Passo 2 de 4')");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Salário')");
   await page.click(".welcome [data-action=finish]");
   await page.waitForSelector(".home-overview .primary");
   const solo = await page.evaluate(async () => (await import("/static/js/db.js")).loadLedger());

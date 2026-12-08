@@ -2046,3 +2046,18 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
   .first-use-actions .btn:not(.secondary) { order: -1; }
   .step-list li { padding: 12px; }
 }
+
+/* Onboarding: listas do que já foi cadastrado, aviso de saldo e foco no título do passo. */
+.welcome h2:focus { outline: none; }
+.onb-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.onb-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: 10px; overflow-wrap: anywhere; }
+.onb-list strong { font-weight: 600; min-width: 0; }
+.onb-more { margin-top: 4px; }
+.onb-more summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.onb-more[open] summary { margin-bottom: 8px; }
+.onb-note { margin: -.2rem 0 0; }
+.onb-balance { border: 0; padding: 12px 14px; margin: 0; border-radius: 10px; background: var(--track); display: grid; gap: 8px; min-width: 0; }
+.onb-balance[hidden] { display: none; }
+.onb-balance legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.onb-balance legend + * { clear: both; }
+@media (max-width: 480px) { .steps li[aria-current="step"] { font-size: 0; } } /* a barra e o "Passo N de 6" já dizem onde está */
