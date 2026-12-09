@@ -36,6 +36,13 @@ const HINTS = {
 
 const live = (list) => list.filter((x) => !x.deleted);
 
+// O motor em Go diz se uma recorrência com este dia já geraria o lançamento hoje.
+// Ele limita 29 a 31 ao último dia do mês curto; copiar essa conta aqui divergiria.
+const dueToday = (day) => day >= 1 && day <= 31 &&
+  finance.recurringDue({ recurring: [{ id: "onb", day, start: currentMonth() }], transactions: [] }, today()).length > 0;
+
+const same = (a, b) => String(a).trim().toLocaleLowerCase("pt-BR") === String(b).trim().toLocaleLowerCase("pt-BR");
+
 // Mês seguinte a um AAAA-MM.
 function nextMonth(key) {
   const [y, m] = key.split("-").map(Number);
@@ -52,11 +59,11 @@ function signedMoney(text, label) {
 
 // O que já está cadastrado neste passo (vindo do guia ou de antes), com
 // "Continuar" em destaque e o formulário recolhido para adicionar outro.
-function withList(items, empty, addLabel, form) {
+function withList(items, empty, addLabel, form, primary = { action: "next", label: "Continuar" }) {
   if (!items.length) return html`<p class="muted small">${empty}</p>${form}`;
   return html`
     <ul class="onb-list" aria-label="Já cadastrado">${items.map((i) => html`<li><strong>${i.title}</strong><span class="muted small">${i.detail}</span></li>`)}</ul>
-    <p><button type="button" data-action="next">Continuar</button></p>
+    <p><button type="button" data-action="${primary.action}">${primary.label}</button></p>
     <details class="onb-more"><summary>${addLabel}</summary>${form}</details>`;
 }
 
@@ -69,8 +76,8 @@ const accountSelect = (accounts, label, pick) => accounts.length
 const inBalance = (checkedYes) => html`
   <fieldset class="wide onb-balance" data-in-balance hidden>
     <legend>O valor deste mês já passou do dia. Ele já está no saldo da conta?</legend>
-    <label class="check"><input type="radio" name="in_balance" value="sim" ${checkedYes ? "checked" : ""}> Já está no saldo: começa a contar no mês que vem</label>
-    <label class="check"><input type="radio" name="in_balance" value="nao" ${checkedYes ? "" : "checked"}> Ainda não está: lançar agora</label>
+    <label class="check"><input type="radio" name="in_balance" value="sim" ${checkedYes ? "checked" : ""}> Já está no saldo: só começa a contar no mês que vem (não entra nos totais deste mês)</label>
+    <label class="check"><input type="radio" name="in_balance" value="nao" ${checkedYes ? "" : "checked"}> Ainda não está, ou ainda não paguei: lançar agora, no dia do vencimento</label>
   </fieldset>`;
 
 function body(step, ledger) {
@@ -140,10 +147,8 @@ function body(step, ledger) {
           <button type="submit">Continuar</button>
         </form>`;
     }
-    case 5:
-      return html`
-        <h2 tabindex="-1">Tem alguma dívida?</h2>
-        <p class="muted">Cartão, empréstimo, cheque especial… Cadastrando, o app mostra quanto de juros ela gera e qual pagar primeiro. Tem mais de uma? Cadastre a maior agora e as outras em Dívidas.</p>
+    case 5: {
+      const form = html`
         <form data-form="welcome" class="grid-form" data-id="${id}">
           <label>Nome <input name="name" required placeholder="Ex.: Cartão de crédito"></label>
           <label class="half">Quanto deve (R$) <input name="balance" required inputmode="decimal"></label>
@@ -151,18 +156,29 @@ function body(step, ledger) {
           <label class="half">Parcela mínima (R$) <input name="min_payment" inputmode="decimal"></label>
           <label class="half">Dia do vencimento <input type="number" name="due_day" min="1" max="31"></label>
           <button type="submit">Cadastrar dívida</button>
-        </form>
-        <p><button type="button" class="secondary" data-action="next">Não tenho dívidas</button></p>`;
-    default:
+        </form>`;
+      const debts = live(ledger.debts);
       return html`
-        <h2 tabindex="-1">Um objetivo para começar</h2>
-        <p class="muted">Se não sabe por onde começar, a reserva de emergência (3 a 6 meses dos seus gastos) é a primeira meta de quase todo mundo.</p>
+        <h2 tabindex="-1">Tem alguma dívida?</h2>
+        <p class="muted">Cartão, empréstimo, cheque especial… Cadastrando, o app mostra quanto de juros ela gera e qual pagar primeiro. Tem mais de uma? Cadastre a maior agora e as outras em Dívidas.</p>
+        ${withList(debts.map((d) => ({ title: d.name, detail: `${finance.money(d.balanceCents)} · juros ${(d.monthlyRateBp / 100).toLocaleString("pt-BR")}% ao mês` })),
+          "Nenhuma dívida cadastrada ainda.", "Adicionar outra dívida", form)}
+        ${debts.length ? "" : html`<p><button type="button" class="secondary" data-action="next">Não tenho dívidas</button></p>`}`;
+    }
+    default: {
+      const form = html`
         <form data-form="welcome" class="grid-form" data-id="${id}">
           <label class="wide">Nome <input name="name" required maxlength="80" value="Reserva de emergência"></label>
           <label class="half">Quanto quer juntar (R$) <input name="target" required inputmode="decimal" placeholder="10.000,00"></label>
           <label class="half">Prazo <input type="month" name="deadline"></label>
           <button type="submit">Criar meta e terminar</button>
         </form>`;
+      return html`
+        <h2 tabindex="-1">Um objetivo para começar</h2>
+        <p class="muted">Se não sabe por onde começar, a reserva de emergência (3 a 6 meses dos seus gastos) é a primeira meta de quase todo mundo.</p>
+        ${withList(live(ledger.goals).map((g) => ({ title: g.name, detail: `meta de ${finance.money(g.targetCents)}` })),
+          "Nenhuma meta criada ainda.", "Adicionar outra meta", form, { action: "finish-summary", label: "Terminar" })}`;
+    }
   }
 }
 
@@ -219,6 +235,7 @@ export function bind(root, ctx) {
     if (message) ctx.flash(message);
   };
   root.querySelectorAll('[data-action="next"]').forEach((b) => b.addEventListener("click", next));
+  root.querySelectorAll('[data-action="finish-summary"]').forEach((b) => b.addEventListener("click", () => finish(summary(ctx.ledger)).catch((err) => ctx.error(err))));
   root.querySelectorAll('[data-action="finish"]').forEach((b) => b.addEventListener("click", () => finish().catch((err) => ctx.error(err))));
 
   // Com o bloqueio já ligado, o convite para proteger o app não aparece.
@@ -234,7 +251,7 @@ export function bind(root, ctx) {
   // Dia que já passou neste mês: pergunta se o valor já está no saldo.
   const ask = form.querySelector("[data-in-balance]");
   if (ask) {
-    const sync = () => { ask.hidden = !(Number(f.day.value) >= 1 && Number(f.day.value) <= Number(today().slice(8)) && f.account_id?.value); };
+    const sync = () => { ask.hidden = !(f.account_id?.value && dueToday(Number(f.day.value))); };
     f.day.addEventListener("input", sync);
     f.account_id?.addEventListener("change", sync);
     sync();
@@ -256,7 +273,9 @@ export function bind(root, ctx) {
     };
     const quiet = { rerender: false };
     try {
+      const other = (list) => live(list).filter((x) => x.id !== id); // o mesmo registro reenviado não conta como repetido
       if (step === 1) {
+        if (other(ctx.ledger.accounts).some((a) => same(a.name, f.name.value))) throw new Error(`Você já tem a conta "${f.name.value.trim()}". Use outro nome ou ajuste em Contas.`);
         await ctx.save("account", { id, name: f.name.value.trim(), kind: f.kind.value, initialCents: signedMoney(f.initial.value, "saldo") }, null);
         return; // a tela se redesenha com a conta na lista
       }
@@ -269,8 +288,12 @@ export function bind(root, ctx) {
           if (!salary) throw new Error("crie uma categoria de renda em Categorias antes");
           categoryId = salary.id;
         }
+        const amountCents = money(f.amount, "valor");
+        if (other(ctx.ledger.recurring).some((r) => r.kind === (income ? "entrada" : "saida") && same(r.description, f.description.value) && r.amountCents === amountCents && r.day === Number(f.day.value))) {
+          throw new Error(`"${f.description.value.trim()}" já está na lista, com o mesmo valor e dia.`);
+        }
         await ctx.save("recurring", {
-          id, kind: income ? "entrada" : "saida", description: f.description.value.trim(), amountCents: money(f.amount, "valor"),
+          id, kind: income ? "entrada" : "saida", description: f.description.value.trim(), amountCents,
           categoryId, day: Number(f.day.value), start: startFor(), accountId: f.account_id?.value || undefined,
         }, null);
         return;
@@ -280,6 +303,7 @@ export function bind(root, ctx) {
         await ctx.save("pref", { id: "split", value }, null, quiet);
         next();
       } else if (step === 5) {
+        if (other(ctx.ledger.debts).some((d) => same(d.name, f.name.value))) throw new Error(`Você já cadastrou a dívida "${f.name.value.trim()}". Use outro nome ou ajuste em Dívidas.`);
         await ctx.save("debt", {
           id, name: f.name.value.trim(), creditor: "", balanceCents: money(f.balance, "quanto deve"),
           monthlyRateBp: money(f.rate, "juros"), // "12,5" → 1250 pontos-base, como na tela de Dívidas
@@ -287,6 +311,7 @@ export function bind(root, ctx) {
         }, null, quiet);
         next();
       } else {
+        if (other(ctx.ledger.goals).some((g) => same(g.name, f.name.value))) throw new Error(`Você já criou a meta "${f.name.value.trim()}". Use outro nome ou ajuste em Metas.`);
         await ctx.save("goal", {
           id, name: f.name.value.trim(), targetCents: money(f.target, "valor da meta"), savedCents: 0,
           deadline: f.deadline.value || undefined, startDate: today(),

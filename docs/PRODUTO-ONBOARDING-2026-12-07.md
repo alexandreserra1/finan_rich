@@ -69,3 +69,41 @@ erro de JavaScript (o script mede a rolagem em todas; olhei a imagem de uma amos
 - Em um mesmo mês, trocar a resposta de "já está no saldo" depois de salvar exige editar a
   recorrência em Lançamentos > Recorrências.
 - Não validado em iPhone real, no APK em emulador nem com o login real do Google.
+
+## Revisão complementar (8 dez 2026)
+
+Pedida pelo Alexandre depois de revisar o PR #103; o Codex revisou o mesmo PR de forma independente e chegou ao mesmo
+defeito principal.
+
+**Defeito encontrado e corrigido (interação, sem mudar regra em Go).** O guia decidia se perguntava "já está no saldo?"
+comparando o dia digitado com o dia de hoje. O motor em Go limita os dias 29, 30 e 31 ao último dia de meses curtos
+(`Month.Day`). Em 30/04, 28/02 (ano comum) e 29/02 (bissexto), com o dia 31 (ou 29 e 30), o guia não perguntava, a
+recorrência começava neste mês e o motor lançava a entrada no último dia: um salário já contado no saldo inicial
+entrava de novo. Agora o guia pergunta ao próprio motor (`finance.recurringDue`, Wasm) se a recorrência já geraria o
+lançamento hoje; não há cópia da regra em JavaScript. O `budget.test.mjs` antigo passava apesar do defeito.
+
+**Outras mudanças só de interação.**
+- Passos 5 (dívidas) e 6 (objetivos) mostram o que já foi salvo, com "Continuar" e "Terminar". Antes, voltar mostrava o
+  formulário vazio e convidava a cadastrar de novo.
+- Repetição exata é barrada com aviso: mesma conta, dívida ou meta (nome sem diferenciar maiúsculas) e mesma renda ou
+  gasto fixo (nome, valor, dia e tipo). Mesmo nome com valor diferente continua valendo. O reenvio do mesmo formulário
+  (mesmo id) segue sendo gravação do mesmo registro.
+- O texto das opções diz o efeito: "Já está no saldo" não entra nos totais deste mês; "Ainda não está, ou ainda não
+  paguei" lança agora, no dia do vencimento.
+
+**Efeito medido nos indicadores (para decisão, não alterei o domínio).** Com o salário marcado "já está no saldo", o
+Início mostra Entradas do mês R$ 0,00 e, sem renda registrada no mês, recusa a estimativa de orçamento (o aviso
+"Falta renda registrada neste mês" aparece). O saldo da conta fica certo (sem contar duas vezes). Com "ainda não está"
+as entradas e o saldo entram juntos. Despesa vencida e ainda não paga, ao ser lançada, vira um lançamento realizado no
+dia do vencimento: o app não tem estado "a pagar". Se o produto quiser prever, vencer e pagar como estados, é decisão
+de domínio (Go), encaminhada ao Codex.
+
+**Cobertura nova (`e2e/onboarding.test.mjs`, 47 asserções, Chromium).** Calendário com data fixa: 30/04, 29/04, 28/02
+comum (dias 29, 30 e 31), 29/02 e 28/02 bissextos, 31/01 e um mês comum; escolha "sim" e "não" no fim do mês curto; saldo
+e entradas do mês nos dois casos; despesa vencida e não paga; voltar em dívida e meta; repetição barrada; falha ao
+gravar (a dívida e a conclusão do guia) com nova tentativa sem duplicar; recarregar no meio do passo; abrir o app com só
+a conta salva; e dois aparelhos sincronizando. Contra o `welcome.js` anterior, os casos de mês curto falham.
+
+**Limites.** Sincronização entre dois aparelhos que cadastram a mesma coisa ao mesmo tempo e offline cria dois
+registros (ids diferentes): a guarda de repetição só enxerga o que já chegou. WebKit só nos testes antigos; o novo roda
+no Chromium. Aparelho real e APK continuam sem verificação.
