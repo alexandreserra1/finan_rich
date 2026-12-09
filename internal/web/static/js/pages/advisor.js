@@ -38,7 +38,29 @@ let agentId = "otavio"; // com quem a pessoa está falando (lembrado entre abert
 const member = (id) => team.find((a) => a.id === id) || team[0];
 const face = (a, size) => html`<img class="face" src="/static/img/time/${a.id}-mini.webp" alt="" width="${size}" height="${size}">`;
 
-const md = (text) => raw(window.Finan?.markdown ? window.Finan.markdown(text) : text.replace(/</g, "&lt;"));
+const mdHTML = (text) => window.Finan?.markdown ? window.Finan.markdown(text) : text.replace(/</g, "&lt;");
+const md = (text) => raw(mdHTML(text));
+// partialHTML: a resposta ainda pela metade. Sem "*" no fim; negrito aberto na última linha é fechado
+// só na tela (a resposta final chega inteira).
+function partialHTML(text) {
+  const lines = text.replace(/\*+$/, "").split("\n");
+  if (lines.at(-1).split("**").length % 2 === 0) lines[lines.length - 1] += "**";
+  return mdHTML(lines.join("\n"));
+}
+
+// say: aviso curto para o leitor de tela ("Otávio está escrevendo…", "Otávio respondeu."). A região
+// fica fora da tela redesenhada: uma região nova a cada redesenho não seria anunciada.
+function statusBox() {
+  let box = document.querySelector("[data-chat-status]");
+  if (!box) {
+    box = Object.assign(document.createElement("p"), { className: "sr-only" });
+    box.setAttribute("role", "status");
+    box.dataset.chatStatus = "";
+    document.body.append(box);
+  }
+  return box;
+}
+const say = (text) => { statusBox().textContent = text; };
 
 const SEND_ICON = "M12 19V5M5 12l7-7 7 7";
 const icon = (d, size = 18) => html`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
@@ -110,7 +132,7 @@ export function render(ctx) {
       ${!isApp ? deskNotes() : chat.problem ? html`<p class="notice warn">${chat.problem}</p>` : chat.cloud
         ? html`<p class="small muted chat-where">Usando ${chat.model} na nuvem, a partir ${here.replace(/^neste/, "deste")}. Nomes de lojas, dívidas e metas vão com apelidos, e as notas não vão; a IA vê só valores, datas e categorias.</p>`
         : html`<p class="small muted chat-where">Usando ${chat.model} no computador. O consultor vê seus números, metas e notas a cada pergunta.</p>`}
-      <div class="messages">
+      <div class="messages" aria-busy="${chat.busy ? "true" : "false"}">
         ${!chat.history.length && !chat.busy ? html`<div class="chat-empty">
           <h2>Vamos dar um próximo passo?</h2>
           <p class="quote">“${me.quote}”</p>
@@ -126,7 +148,7 @@ export function render(ctx) {
           <button type="button" class="link plain save-note" data-save="${i}">Salvar como nota</button></div>`)}
         ${chat.busy ? html`<div class="msg assistant pending"><span class="msg-who">${face(me, 28)}${me.name} · ${me.role}</span>
           ${chat.numbers ? numbersCard(chat.numbers, true) : ""}
-          <div class="partial">${chat.partial ? md(chat.partial) : ""}</div>
+          <div class="partial">${chat.partial ? raw(partialHTML(chat.partial)) : ""}</div>
           ${chat.partial ? "" : html`<div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${chat.numbers ? "Os números já estão aí. A IA está escrevendo a explicação…" : "Lendo seus lançamentos e fazendo as contas…"}</div>
           <p class="small faint slow-note">${chat.cloud ? "Na nuvem, a resposta leva alguns segundos." : "No computador, a primeira resposta pode demorar enquanto o modelo carrega."}</p>`}</div>` : ""}
         ${chat.error ? html`<div class="msg error" role="alert"><span>Não deu para responder agora: ${chat.error.replace(/\.$/, "")}.</span>
@@ -212,19 +234,29 @@ async function openChat(ctx) {
   ctx.rerender();
 }
 
-// showPartial mostra a resposta enquanto ela é gerada, sem redesenhar a tela toda.
+// showPartial mostra a resposta enquanto ela é gerada, sem redesenhar a tela toda. Os pedaços que
+// chegam no mesmo quadro viram uma atualização só; o negrito ainda aberto é fechado só na tela
+// (sem "**" solto), e a resposta final chega inteira.
+let frame = 0;
 function showPartial(text) {
   const first = !chat.partial;
   chat.partial = text;
-  const el = document.querySelector(".msg.pending .partial");
-  if (el) el.innerHTML = window.Finan?.markdown ? window.Finan.markdown(text) : text.replace(/</g, "&lt;");
   if (first) document.querySelectorAll(".msg.pending .thinking, .msg.pending .slow-note").forEach((x) => x.remove());
+  frame ||= requestAnimationFrame(() => {
+    frame = 0;
+    const el = document.querySelector(".msg.pending .partial");
+    if (el && chat?.partial) el.innerHTML = partialHTML(chat.partial);
+  });
 }
 
 // askAI: o "Perguntar à IA" (e o "Tentar de novo com a IA"): vai para a IA mesmo quando o
 // app tem a resposta. Sem o cartão dos números: a resposta do app está logo acima.
 async function ask(ctx, question, askAI = false) {
   const agent = agentId;
+  // Quem escreve pelo teclado (computador) volta para a caixa no fim; no toque, não: o teclado
+  // da tela cobriria a resposta.
+  const typed = document.activeElement?.name === "message" && matchMedia("(pointer: fine)").matches;
+  say(`${member(agent).name} está escrevendo…`);
   chat.history.push({ role: "user", content: question });
   chat.busy = true;
   chat.draft = "";
@@ -246,8 +278,7 @@ async function ask(ctx, question, askAI = false) {
       chat.history.push(assistantMessage(reply, agent, chat.numbers));
       suggestHandoff(question, agent, askAI);
       await cloud.saveChat(chat.history);
-      chat.busy = false;
-      ctx.rerender();
+      finish(ctx, agent, typed);
       return;
     }
     await window.finanSync?.(); // a IA vê os lançamentos mais recentes deste aparelho
@@ -286,7 +317,15 @@ async function ask(ctx, question, askAI = false) {
       chat.draft = question; // a pergunta não foi salva: volta para a caixa, para tentar de novo
     }
   }
+  finish(ctx, agent, typed);
+}
+
+// finish: fim da pergunta (com resposta, resposta do app ou erro): avisa e devolve o foco.
+function finish(ctx, agent, typed) {
   chat.busy = false;
+  // Só se o foco não foi para outro lugar durante a geração (o redesenho do #app o perde de qualquer jeito).
+  chat.refocus = typed && (document.activeElement === document.body || !!document.activeElement?.closest("#app"));
+  say(chat.error ? "" : `${member(agent).name} respondeu.`);
   ctx.rerender();
 }
 
@@ -330,6 +369,7 @@ export function bind(root, ctx) {
   prepared?.addEventListener("input", () => { pendingDraft = prepared.value.slice(0, 500); });
   const form = root.querySelector('[data-form="ask"]');
   if (!form) return; // só o aviso de configurar a IA
+  statusBox(); // vazia antes do primeiro aviso: região que já nasce com texto não é anunciada
   if (pendingDraft !== null) {
     chat.draft = pendingDraft;
     pendingDraft = null;
@@ -367,6 +407,10 @@ export function bind(root, ctx) {
   if (!CSS.supports("field-sizing", "content")) {
     const box = form.elements.message;
     box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = `${Math.min(box.scrollHeight, 160)}px`; });
+  }
+  if (chat.refocus && !chat.busy) {
+    chat.refocus = false;
+    form.elements.message.focus({ preventScroll: true });
   }
   if (chat.draft) { // a pergunta do Painel (ou a que já estava escrita), pronta para enviar ou mudar
     const box = form.elements.message;

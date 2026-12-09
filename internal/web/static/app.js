@@ -29,19 +29,21 @@ window.Finan = (function () {
     }
   }
 
-  // Markdown mínimo e seguro: escapa o HTML antes de aplicar a formatação.
+  // Markdown mínimo e seguro: escapa o HTML antes de aplicar a formatação. Para continuar seguro,
+  // nenhum texto da IA pode ir para um atributo (link ou imagem pediriam lista de esquemas e aspas escapadas).
   function markdown(text) {
     const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const inline = (s) => s
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`([^`]+)`/g, "<code>$1</code>");
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/R\$ [-−]?\d[\d.,]*/g, (v) => `<span class="nowrap">${v}</span>`); // "R$" não fica numa linha e o valor na outra
     let html = "", list = null, table = null;
     // Tabela (| a | b |): a primeira linha é o cabeçalho; números ficam à direita.
     const cell = (tag, c) => `<${tag}${/^[-+−]?\s*(R\$\s*)?[\d.,]+\s*%?$/.test(c) ? ' class="num"' : ""}>${inline(c)}</${tag}>`;
     const flushTable = () => {
       if (!table) return;
       const [head, ...rows] = table;
-      html += `<div class="md-table"><table><thead><tr>${head.map((c) => cell("th", c)).join("")}</tr></thead><tbody>` +
+      html += `<div class="md-table" tabindex="0" role="region" aria-label="Tabela (rola para o lado)"><table><thead><tr>${head.map((c) => cell("th", c)).join("")}</tr></thead><tbody>` +
         rows.map((r) => `<tr>${r.map((c) => cell("td", c)).join("")}</tr>`).join("") + "</tbody></table></div>";
       table = null;
     };
@@ -61,6 +63,8 @@ window.Finan = (function () {
         html += `<li>${inline((ul || ol)[1])}</li>`;
       } else if (/^#{1,4}\s/.test(line)) {
         html += `<h4>${inline(line.replace(/^#+\s/, ""))}</h4>`;
+      } else if (/^\s*&gt;/.test(line)) {
+        html += `<blockquote>${inline(line.replace(/^\s*&gt;\s?/, ""))}</blockquote>`;
       } else if (line.trim() !== "") {
         html += `<p>${inline(line)}</p>`;
       }
