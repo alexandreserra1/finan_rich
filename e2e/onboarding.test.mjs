@@ -38,6 +38,30 @@ const records = async (type) => (await (await fetch(`${B}/api/sync`, { method: "
 const stop = (child) => new Promise((done) => { running.delete(child); child.once("close", done); child.kill(); });
 const push = (page) => page.evaluate(() => window.finanSync?.());
 
+// Simula falha ao gravar registros que contêm `needle` (vazio = todos), no Worker do SQLite e no IndexedDB.
+const failWrites = (page, needle) => page.evaluate((needle) => {
+  const w = (window.__w ??= { post: Worker.prototype.postMessage, put: IDBObjectStore.prototype.put, hits: 0 });
+  w.hits = 0;
+  const boom = (text) => { w.hits++; throw new DOMException(`falha ao gravar (teste): ${text.length}`, "QuotaExceededError"); };
+  Worker.prototype.postMessage = function (message, ...rest) {
+    const text = JSON.stringify(message ?? "");
+    if (text.includes("INSERT OR REPLACE INTO records") && text.includes(needle)) boom(text);
+    return w.post.call(this, message, ...rest);
+  };
+  IDBObjectStore.prototype.put = function (value, ...rest) {
+    const text = this.name === "records" ? JSON.stringify(value ?? "") : "";
+    if (text && text.includes(needle)) boom(text);
+    return w.put.call(this, value, ...rest);
+  };
+}, needle);
+// Restaura os dois e diz se a falha chegou a disparar.
+const stopFailing = (page) => page.evaluate(() => {
+  const w = window.__w;
+  Worker.prototype.postMessage = w.post;
+  IDBObjectStore.prototype.put = w.put;
+  return w.hits > 0;
+});
+
 async function open(date, { width = 1200 } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
   const page = await ctx.newPage();
@@ -206,39 +230,27 @@ try {
     const s = await fresh();
     const page = await open("2026-12-15");
     await step(page, 5);
-    // O banco do navegador é SQLite num Worker: a falha é simulada na gravação que sai para ele.
-    await page.evaluate(() => {
-      window.__post = Worker.prototype.postMessage;
-      Worker.prototype.postMessage = function (message, ...rest) {
-        if (JSON.stringify(message ?? "").includes("INSERT OR REPLACE INTO records")) throw new DOMException("disco cheio (teste)", "QuotaExceededError");
-        return window.__post.call(this, message, ...rest);
-      };
-    });
+    // O banco é SQLite num Worker, ou IndexedDB quando o SQLite não abre (WebKit): a falha vale nos dois.
+    await failWrites(page, "");
     await page.fill(".welcome input[name=name]", "Empréstimo");
     await page.fill(".welcome input[name=balance]", "3000,00");
     await submit(page);
-    ok(await flashErr(page, "disco cheio"), "falha ao gravar a dívida mostra o erro");
+    ok(await flashErr(page, "falha ao gravar"), "falha ao gravar a dívida mostra o erro");
     ok(await page.locator(".welcome button[type=submit]").isEnabled() && /Empréstimo/.test(await page.inputValue(".welcome input[name=name]")), "o botão volta e o que a pessoa digitou fica na tela");
     ok(page.url().includes("passo=5"), "continua no mesmo passo");
-    await page.evaluate(() => { Worker.prototype.postMessage = window.__post; });
+    ok(await stopFailing(page), "a falha de gravação foi mesmo disparada");
     await submit(page);
     await page.waitForURL(/passo=6/);
     await push(page);
     ok((await records("debt")).length === 1, "repetir depois da falha grava uma dívida só");
 
     // Meta gravada, mas o aviso de guia concluído falha: repetir não cria outra meta.
-    await page.evaluate(() => {
-      Worker.prototype.postMessage = function (message, ...rest) {
-        const text = JSON.stringify(message ?? "");
-        if (text.includes("INSERT OR REPLACE INTO records") && text.includes("pref:primeiro-uso")) throw new DOMException("falha só na preferência (teste)", "QuotaExceededError");
-        return window.__post.call(this, message, ...rest);
-      };
-    });
+    await failWrites(page, "pref:primeiro-uso");
     await page.fill(".welcome input[name=name]", "Viagem");
     await page.fill(".welcome input[name=target]", "4000,00");
     await submit(page);
-    ok(await flashErr(page, "falha só na preferência"), "falha ao concluir o guia mostra o erro");
-    await page.evaluate(() => { Worker.prototype.postMessage = window.__post; });
+    ok(await flashErr(page, "falha ao gravar"), "falha ao concluir o guia mostra o erro");
+    ok(await stopFailing(page), "a falha só na preferência foi mesmo disparada");
     await submit(page);
     await page.waitForSelector("text=Pronto!");
     await push(page);
