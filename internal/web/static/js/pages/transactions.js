@@ -83,7 +83,7 @@ function filters(params, month, cats) {
         <a class="btn secondary" href="/lancamentos?mes=${month}">Limpar</a>
       </div>
     </details>
-    ${chips.length ? html`<ul class="tx-chips" aria-label="Filtros ativos">${chips.map(([key, label]) => html`<li><a class="tx-chip" href="${withoutKey(key)}" aria-label="Tirar filtro: ${label}">${label} <span aria-hidden="true">×</span></a></li>`)}</ul>` : ""}
+    ${chips.length ? html`<ul class="tx-chips" aria-label="Filtros ativos">${chips.map(([key, label]) => html`<li><a class="pill" href="${withoutKey(key)}" aria-label="Tirar filtro: ${label}">${label} <span aria-hidden="true">×</span></a></li>`)}</ul>` : ""}
     <button type="submit" class="sr-only" tabindex="-1">Buscar</button>
   </form>`;
 }

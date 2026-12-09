@@ -597,8 +597,6 @@ label.file-button.primary-file:hover { background: var(--primary-hi); }
 .import-table select.needs { border-color: var(--warn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 25%, transparent); }
 .import-table td small { display: block; margin-top: .2rem; }
 .import-table input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; }
-.tag.status-importado, .tag.status-fatura { --c: var(--muted); }
-.tag.status-duplicado { --c: var(--warn); }
 .import-table td.primary { width: 45%; }
 .import-table input[data-field="description"] { min-width: 240px; }
 @media (max-width: 720px) {
@@ -814,7 +812,6 @@ td.num, .num { white-space: nowrap; }
 .bank-accounts button { justify-content: space-between; display: flex; text-align: left; }
 .calendar .year-row th { text-align: left; background: var(--surface-2); color: var(--text); font-size: .85rem; letter-spacing: .02em; }
 .calendar td .tag { font-size: .7rem; }
-.tag.ok { --c: var(--accent); }
 
 /* ---------- Painel (Esmeralda) ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -852,6 +849,9 @@ td.num, .num { white-space: nowrap; }
 .lock-offer a { color: var(--yellow); font-weight: 600; }
 .first-use .btn { background: var(--yellow); color: var(--yellow-ink); height: 42px; }
 .first-use .btn:hover { background: #fff7c2; color: var(--yellow-ink); }
+/* Uma ação principal (amarela) e as outras mais discretas: antes as três tinham o mesmo peso. */
+.first-use .btn.secondary { background: transparent; color: var(--hero-text); border: 1px solid rgb(255 255 255 / .4); }
+.first-use .btn.secondary:hover { background: rgb(255 255 255 / .1); color: var(--hero-text); }
 .first-use button.link.plain { color: var(--hero-muted); }
 .first-use button.link.plain:hover { background: rgb(255 255 255 / .06); }
 .step-list { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; }
@@ -1494,6 +1494,9 @@ input.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px
 .tag { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--border); border-radius: 99px; background: var(--inset);
   color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .tag.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+/* Status em Importar e Dívidas: o texto da etiqueta diz o significado; a cor só reforça. Os tokens são os de aviso e de positivo do app. */
+.tag.status-duplicado { background: var(--warn-soft); border-color: transparent; color: var(--warn-text); }
+.tag.ok { background: color-mix(in srgb, var(--pos) 14%, var(--surface)); border-color: transparent; color: var(--pos); }
 .ai-status { display: flex; align-items: baseline; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 10px;
   background: var(--inset); color: var(--text-2); font-size: 13px; }
 .ai-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; align-self: center; }
@@ -1980,9 +1983,8 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
 .tx-adv > summary { display: none; } /* no computador os filtros ficam sempre à mostra */
 .tx-adv { flex: 1 1 100%; }
 .tx-adv-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.tx-chips .pill { display: inline-flex; align-items: center; gap: .4em; }
 .tx-chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; margin: 0; padding: 0; list-style: none; }
-.tx-chip { display: inline-flex; align-items: center; gap: .4em; min-height: 32px; padding: 0 12px; border: 1px solid var(--accent-line); border-radius: 99px; background: var(--surface-2); color: var(--text); font-size: 13px; text-decoration: none; }
-.tx-chip:hover { border-color: var(--border-2); color: var(--text); }
 .home-insights-more { display: none; }
 @media (max-width: 720px) {
   .tx-chips { display: flex; } /* no celular os filtros ativos aparecem como chips */
@@ -1990,7 +1992,7 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
   .tx-adv:not([open]) .tx-adv-fields { display: none; }
   .tx-filters { padding: 14px; gap: 8px; }
   .tx-adv-fields .field { flex-basis: calc(50% - 6px); }
-  .tx-chip { min-height: 36px; }
+  .tx-chips .pill { display: inline-flex; align-items: center; gap: .4em; min-height: 40px; }
   /* Início */
   .home-overview { gap: 10px; margin-bottom: 10px; }
   .home-overview > .primary { min-height: 150px; padding: 20px; }
@@ -2005,15 +2007,57 @@ a.card.metric:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgb(3
   .home-insight-list:not(.open) .home-insight:nth-child(n+2) { display: none; }
   .home-insights-more { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin-top: 12px; }
   .home-insight { padding: 14px; }
-  /* Contas e Metas */
-  .credit-stage { min-height: 170px; padding: 22px 18px; }
-  .credit-stage::before { width: 220px; height: 220px; }
-  .credit-stage .rich-card { max-width: 250px; padding: 14px; border-radius: 14px; }
-  .credit-stage .rc-logo { font-size: 24px; } .credit-stage .rc-chiprow { margin: 12px 0 8px; }
-  .credit-stage .rc-number { font-size: 12px; } .credit-stage .rc-bottom { margin-top: 8px; }
-  .credit-info { padding: 20px; }
-  .acct-card { padding: 18px; }
+  /* Contas: saldo, fatura e vencimento primeiro; o cartão ilustrado vira uma faixa baixa. */
+  .credit-stage { min-height: 120px; padding: 14px 18px; }
+  .credit-stage::before { width: 150px; height: 150px; }
+  .credit-stage .rich-card { max-width: 210px; padding: 11px 13px; border-radius: 12px; }
+  .credit-stage .rc-logo { font-size: 20px; } .credit-stage .rc-tag { font-size: 9px; }
+  .credit-stage .rc-chiprow { margin: 6px 0 4px; } .credit-stage .rc-chip { width: 30px; height: 23px; }
+  .credit-stage .rc-number { font-size: 10px; letter-spacing: 1px; } .credit-stage .rc-bottom { margin-top: 5px; }
+  .credit-stage .rc-mark { font-size: 22px; }
+  .credit-info { padding: 18px 20px; gap: 6px; }
+  .credit-info h2 { margin: 0; font-size: 22px; }
+  .credit-info .numberbig { font-size: 30px; }
+  .card-dates { gap: 28px; margin: 8px 0 2px; padding-top: 10px; }
+  /* Conta comum: uma linha (ícone, nome e tipo, saldo) em vez de um cartão alto. */
+  .acct-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) fit-content(54%); grid-template-areas: "icon name bal" "icon kind bal" "icon init bal";
+    column-gap: 14px; row-gap: 2px; align-items: center; padding: 14px 16px; }
+  .acct-card > .row { grid-area: kind; display: block; }
+  .acct-card .acct-pencil { display: none; }
+  .acct-card .badge { padding: 0; background: none; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .acct-card .bank-symbol { grid-area: icon; margin: 0; width: 44px; height: 44px; }
+  .acct-card .acct-name { grid-area: name; font-size: 17px; overflow-wrap: anywhere; }
+  .acct-card .numberbig { grid-area: bal; margin: 0; font-size: 22px; text-align: right; overflow-wrap: anywhere; min-width: 0; font-size: clamp(18px, 5.6vw, 22px); }
+  .acct-card > .small { grid-area: init; font-size: 12px; overflow-wrap: anywhere; }
+  /* "Saldo pelos lançamentos" continua para leitor de tela; a linha toda já é o botão. */
+  .acct-card .account-foot { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .acct-card { position: relative; }
+  .acct-grid { gap: 10px; }
+  /* Valor muito grande quebra de linha em vez de estourar o cartão (antes: rolagem lateral). */
+  .card.metric strong { white-space: normal; overflow-wrap: anywhere; }
+  /* Metas */
   .goal-art { height: 56px; margin-bottom: 12px; font-size: 44px; }
   .goal-art svg { width: 40px; height: 40px; }
   .goal-empty-art, .acct-empty-art { min-height: 140px; }
 }
+@media (max-width: 720px) {
+  .first-use { min-height: 0; gap: 20px; padding: 22px; }
+  .first-use-actions .btn { flex: 1 1 100%; min-height: 44px; }
+  .first-use-actions .btn:not(.secondary) { order: -1; }
+  .step-list li { padding: 12px; }
+}
+
+/* Onboarding: listas do que já foi cadastrado, aviso de saldo e foco no título do passo. */
+.welcome h2:focus { outline: none; }
+.onb-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.onb-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: 10px; overflow-wrap: anywhere; }
+.onb-list strong { font-weight: 600; min-width: 0; }
+.onb-more { margin-top: 4px; }
+.onb-more summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.onb-more[open] summary { margin-bottom: 8px; }
+.onb-note { margin: -.2rem 0 0; }
+.onb-balance { border: 0; padding: 12px 14px; margin: 0; border-radius: 10px; background: var(--track); display: grid; gap: 8px; min-width: 0; }
+.onb-balance[hidden] { display: none; }
+.onb-balance legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.onb-balance legend + * { clear: both; }
+@media (max-width: 480px) { .steps li[aria-current="step"] { font-size: 0; } } /* a barra e o "Passo N de 6" já dizem onde está */

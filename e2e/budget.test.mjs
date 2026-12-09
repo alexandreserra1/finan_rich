@@ -48,30 +48,100 @@ try {
   page.on("dialog", (d) => d.accept());
 
   // ---------- Primeiro uso ----------
+  const nowD = new Date();
+  const todayDay = nowD.getDate();
+  const nextMonth = `${new Date(nowD.getFullYear(), nowD.getMonth() + 1, 1).getFullYear()}-${pad(new Date(nowD.getFullYear(), nowD.getMonth() + 1, 1).getMonth() + 1)}`;
+  const curMonth = `${nowD.getFullYear()}-${pad(nowD.getMonth() + 1)}`;
   await page.goto(`${B}/`);
-  await page.click(".welcome-empty a[href='/?passo=1']", { timeout: 20000 }); // estado vazio do Painel → começa o guia
-  await page.waitForSelector(".welcome:has-text('Passo 1 de 4')", { timeout: 20000 });
+  await page.waitForSelector(".welcome-empty", { timeout: 20000 });
   ok(true, "sem lançamentos, o Painel mostra o passo a passo");
+  // Quem pula tudo não cadastra nada e cai no Painel normal.
+  await page.click(".welcome-empty a[href='/?passo=1']", { timeout: 20000 });
+  await page.waitForSelector(".welcome:has-text('Passo 1 de 6')", { timeout: 20000 });
+  await page.click(".welcome [data-action=finish]");
+  await page.waitForSelector('[data-section="money-now"]');
+  const skipped = await Promise.all(["account", "recurring", "debt", "goal"].map(records));
+  ok(skipped.every((l) => l.length === 0), "pular tudo não cadastra nada");
+
+  await page.goto(`${B}/?passo=1`);
+  await page.waitForSelector(".welcome:has-text('Passo 1 de 6')", { timeout: 20000 });
+  ok(await page.evaluate(() => document.activeElement?.tagName === "H2" && !!document.activeElement.closest(".welcome")),
+    "ao abrir um passo, o foco vai para o título (teclado e leitor de tela)");
+  // Passo 1: conta. Clique repetido e reenvio não duplicam.
+  await page.fill(".welcome input[name=name]", "Nubank");
+  await page.fill(".welcome input[name=initial]", "2.000");
+  await page.dblclick(".welcome button[type=submit]");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Nubank')");
+  await page.reload();
+  await page.waitForSelector(".welcome .onb-list li:has-text('Nubank')");
+  ok((await records("account")).filter((a) => !a.deleted).length === 1, "clique duplo e recarregar não duplicam a conta");
+  ok((await records("account"))[0].initialCents === 200000, "o saldo inicial vai como centavos");
+  await page.click(".welcome [data-action=next]");
+  await page.waitForSelector(".welcome:has-text('Passo 2 de 6')");
+  ok(new URL(page.url()).searchParams.get("passo") === "2", "o passo fica no endereço");
+
+  // Passo 2: renda. Duas fontes, em dias diferentes, na conta cadastrada.
+  await page.fill(".welcome input[name=description]", "Salário CLT");
   await page.fill(".welcome input[name=amount]", "4.000");
   await page.fill(".welcome input[name=day]", "1");
+  ok(await page.locator(".welcome select[name=account_id]").inputValue() !== "", "a renda já vem na conta cadastrada");
+  ok(await page.isVisible(".welcome [data-in-balance]"), "dia que já passou neste mês pergunta se já está no saldo");
   await page.click(".welcome button[type=submit]");
-  await page.waitForSelector(".welcome:has-text('Passo 2 de 4')");
-  ok(new URL(page.url()).searchParams.get("passo") === "2", "o passo fica no endereço");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Salário CLT')");
+  await page.click(".welcome summary:has-text('Adicionar outra')");
+  await page.fill(".welcome input[name=description]", "Salário PJ");
+  await page.fill(".welcome input[name=amount]", "1.000");
+  await page.fill(".welcome input[name=day]", "2");
+  if (todayDay >= 2) await page.check(".welcome input[name=in_balance][value=nao]"); // ainda não está no saldo: lança agora
+  await page.click(".welcome button[type=submit]");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Salário PJ')");
+  await page.click(".welcome [data-action=next]");
+  await page.waitForSelector(".welcome:has-text('Passo 3 de 6')");
+  await page.goBack();
+  await page.waitForSelector(".welcome:has-text('Passo 2 de 6')");
+  await page.goForward();
+  await page.waitForSelector(".welcome:has-text('Passo 3 de 6')");
+  ok(true, "voltar e avançar andam entre os passos");
+
+  // Passo 3: gasto fixo.
+  await page.fill(".welcome input[name=description]", "Aluguel");
+  await page.fill(".welcome input[name=amount]", "1.200");
+  await page.fill(".welcome input[name=day]", "10");
+  await page.selectOption(".welcome select[name=category_id]", { index: 0 });
+  await page.click(".welcome button[type=submit]");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Aluguel')");
+  // Vencendo hoje e ainda não no saldo: o lançamento de hoje já nasce.
+  await page.click(".welcome summary:has-text('Adicionar outro')");
+  await page.fill(".welcome input[name=description]", "Conta de hoje");
+  await page.fill(".welcome input[name=amount]", "17");
+  await page.fill(".welcome input[name=day]", String(todayDay));
+  await page.check(".welcome input[name=in_balance][value=nao]");
+  await page.click(".welcome button[type=submit]");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Conta de hoje')");
+  // Vencimento futuro neste mês: não pergunta nada e não gera lançamento antes da data.
+  if (todayDay < 28) {
+    await page.click(".welcome summary:has-text('Adicionar outro')");
+    await page.fill(".welcome input[name=description]", "Conta futura");
+    await page.fill(".welcome input[name=amount]", "70");
+    await page.fill(".welcome input[name=day]", String(todayDay + 1));
+    ok(await page.locator(".welcome [data-in-balance]").isHidden(), "vencimento que ainda vai chegar não pergunta sobre o saldo");
+    await page.click(".welcome button[type=submit]");
+    await page.waitForSelector(".welcome .onb-list li:has-text('Conta futura')");
+  }
+  await page.click(".welcome [data-action=next]");
+  await page.waitForSelector(".welcome:has-text('Passo 4 de 6')");
+
+  // Passo 4: divisão (como era o passo 2).
   await page.fill(".welcome input[name=necessidades]", "55");
   await page.fill(".welcome input[name=desejos]", "25");
   await page.click(".welcome button[type=submit]");
-  await page.waitForSelector(".welcome:has-text('Passo 3 de 4')");
-  await page.goBack();
-  await page.waitForSelector(".welcome:has-text('Passo 2 de 4')");
-  await page.goForward();
-  await page.waitForSelector(".welcome:has-text('Passo 3 de 4')");
-  ok(true, "voltar e avançar andam entre os passos");
+  await page.waitForSelector(".welcome:has-text('Passo 5 de 6')");
   await page.fill(".welcome input[name=name]", "Cartão");
   await page.fill(".welcome input[name=balance]", "1.500");
   await page.fill(".welcome input[name=rate]", "10");
   await page.fill(".welcome input[name=min_payment]", "200");
   await page.click(".welcome button[type=submit]");
-  await page.waitForSelector(".welcome:has-text('Passo 4 de 4')");
+  await page.waitForSelector(".welcome:has-text('Passo 6 de 6')");
   await page.fill(".welcome input[name=target]", "6.000");
   await page.click(".welcome button[type=submit]");
   await page.waitForSelector('[data-section="money-now"]');
@@ -80,16 +150,55 @@ try {
   ok(await page.locator('[data-section="insights"]').isVisible() && await insights.count() <= 3,
     "o Início mostra até três insights compactos, sem exigir um achado para cada pessoa do time");
   await page.evaluate(() => window.finanSync());
-  const [rec, prefs, debts, goals] = await Promise.all(["recurring", "pref", "debt", "goal"].map(records));
+  const [accts, rec, prefs, debts, goals, txs] = await Promise.all(["account", "recurring", "pref", "debt", "goal", "transaction"].map(records));
   const split = prefs.find((p) => p.id === "split")?.value;
-  ok(rec.length === 1 && rec[0].kind === "entrada" && rec[0].amountCents === 400000 && rec[0].day === 1, "passo 1 criou o salário recorrente");
-  ok(split?.necessidades === 55 && split?.desejos === 25 && split?.investimentos === 20, "passo 2 salvou a divisão do salário");
-  ok(debts.length === 1 && debts[0].monthlyRateBp === 1000 && debts[0].minPaymentCents === 20000, "passo 3 cadastrou a dívida");
-  ok(goals.length === 1 && goals[0].name === "Reserva de emergência" && goals[0].targetCents === 600000, "passo 4 criou a meta");
+  const clt = rec.find((r) => r.description === "Salário CLT"), pj = rec.find((r) => r.description === "Salário PJ"), rent = rec.find((r) => r.description === "Aluguel");
+  ok(rec.length >= 3 && clt?.kind === "entrada" && clt.amountCents === 400000 && clt.day === 1 && pj?.amountCents === 100000 && pj.day === 2,
+    "duas fontes de renda viram duas recorrências");
+  ok(clt.accountId === accts[0].id && rent?.kind === "saida" && rent.amountCents === 120000 && rent.day === 10 && rent.accountId === accts[0].id,
+    "renda e gasto fixo ficam ligados à conta");
+  ok(clt.start === nextMonth, "dia já passado e já no saldo: começa a contar no mês que vem (sem contar duas vezes)");
+  ok(pj.start === curMonth, "ainda não está no saldo: conta neste mês");
+  ok(txs.filter((t) => t.date.startsWith(curMonth) && t.description === "Salário CLT").length === 0, "o salário que já está no saldo não vira lançamento extra");
+  ok(todayDay < 2 || txs.some((t) => t.description === "Salário PJ" && t.date.startsWith(curMonth)), "o que ainda não está no saldo vira lançamento do mês");
+  const hoje = rec.find((r) => r.description === "Conta de hoje"), futura = rec.find((r) => r.description === "Conta futura");
+  ok(hoje?.start === curMonth && txs.some((t) => t.description === "Conta de hoje" && t.date === `${curMonth}-${pad(todayDay)}`), "recorrência na data atual gera o lançamento de hoje (não é só previsão)");
+  ok(todayDay >= 28 || (futura?.start === curMonth && !txs.some((t) => t.description === "Conta futura")), "recorrência futura fica só cadastrada, sem lançamento antes da data");
+  ok(split?.necessidades === 55 && split?.desejos === 25 && split?.investimentos === 20, "passo 4 salvou a divisão do salário");
+  ok(debts.length === 1 && debts[0].monthlyRateBp === 1000 && debts[0].minPaymentCents === 20000, "passo 5 cadastrou a dívida");
+  ok(goals.length === 1 && goals[0].name === "Reserva de emergência" && goals[0].targetCents === 600000, "passo 6 criou a meta");
   ok(prefs.some((p) => p.id === "primeiro-uso"), "o fim do guia vale para os outros aparelhos");
   await page.reload();
   await page.waitForSelector('[data-section="money-now"]');
   ok(await page.locator(".welcome").count() === 0, "depois do guia, o Painel abre normal");
+  // Quem já usa o app não vê o guia: lançamento, recorrência ou o fim do guia bastam; só registros apagados não contam.
+  const showFn = (ledger) => page.evaluate(async (l) => (await import("/static/js/pages/welcome.js")).show({ ledger: l, params: new URLSearchParams() }), ledger);
+  const empty = { transactions: [], recurring: [], prefs: [] };
+  ok(await showFn(empty) === true && await showFn({ ...empty, transactions: [{ id: "x", deleted: true }] }) === true, "sem nada (ou só com registros apagados), o guia abre");
+  ok(await showFn({ ...empty, transactions: [{ id: "x" }] }) === false && await showFn({ ...empty, recurring: [{ id: "r" }] }) === false
+    && await showFn({ ...empty, prefs: [{ id: "primeiro-uso" }] }) === false, "usuário existente (lançamento, recorrência ou guia concluído) não vê o guia de novo");
+  // Conta existente: reabrir o guia mostra o que já há, sem duplicar.
+  await page.goto(`${B}/?passo=1`);
+  await page.waitForSelector(".welcome .onb-list li:has-text('Nubank')");
+  ok((await records("account")).filter((a) => !a.deleted).length === 1, "reabrir o guia mostra a conta existente sem criar outra");
+  // Sem conexão: o guia grava no aparelho e a lista já mostra o que entrou.
+  await page.context().setOffline(true);
+  await page.click(".welcome summary:has-text('Adicionar outra conta')");
+  await page.fill(".welcome input[name=name]", "Carteira offline");
+  await page.click(".welcome button[type=submit]");
+  await page.waitForSelector(".welcome .onb-list li:has-text('Carteira offline')");
+  ok(await page.locator(".welcome .onb-list li").count() === 2, "sem conexão, a conta fica salva no aparelho e aparece no guia");
+  await page.context().setOffline(false);
+  // Telas estreitas: sem rolagem lateral em nenhum passo.
+  for (const w of [320, 390]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      await page.goto(`${B}/?passo=${n}`);
+      await page.waitForSelector(`.welcome:has-text('Passo ${n} de 6')`);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `passo ${n} cabe em ${w}px`);
+    }
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
 
   // ---------- Orçamento por categoria ----------
   await page.goto(`${B}/categorias`);
