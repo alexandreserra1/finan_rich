@@ -440,6 +440,8 @@ try {
     return getComputedStyle(w).position === "static" && getComputedStyle(w).backgroundColor === "rgba(0, 0, 0, 0)" && getComputedStyle(q).color === "rgb(34, 35, 35)"; }),
     "estilos do app não vazam na landing (dúvidas com fundo claro e texto escuro)");
 
+  ok(await page.evaluate(() => [...document.querySelectorAll(".lp-faq details")].some((d) => /sua própria chave de IA[^.]*direto[^.]*provedor/.test(d.textContent) && /sem passar pelo intermediário da Rich/.test(d.textContent))),
+    "dúvidas: com chave própria, a pergunta vai direto ao provedor, sem o intermediário da Rich");
   ok(await page.locator('[data-action="solo"]').count() === 0 && !/Usar sem conta/.test(await page.innerText("main")), "a landing não oferece uso sem conta");
   await page.click(".lp-brand");
   ok(new URL(page.url()).pathname === "/" && await page.locator(".lp-hero h1").isVisible(), "o ícone da pantera, sem login, fica na página inicial");
