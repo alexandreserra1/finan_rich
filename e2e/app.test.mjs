@@ -114,6 +114,7 @@ const ollama = createServer((req, res) => {
         if (last.tool_name === "buscar_lancamentos" && /apaga/i.test(question)) return ask("apagar_lancamento", { id: last.content.match(/\[([^\]]+)\]/)[1] });
         return reply({ content: last.tool_name === "buscar_lancamentos" ? "Pela busca: " + last.content.split("\n")[0] : "Deixei pronto para você confirmar." });
       }
+      if (/sem pressa/i.test(question)) return setTimeout(() => reply({ content: "Sem pressa, aqui está." }), 2500);
       if (/demora/i.test(question)) return setTimeout(() => reply({ content: SLOW }), 2500);
       if (tools && /padaria/i.test(question)) return ask("buscar_lancamentos", { texto: "padaria" });
       if (tools && /apaga/i.test(question)) return ask("buscar_lancamentos", { texto: "cinema" });
@@ -544,7 +545,7 @@ try {
     (await page.textContent(".msg.assistant >> nth=-1")).includes("Resumo de"),
     `internet caindo no meio do chat: resposta sem IA, sem "Pensando…" e sem resposta pela metade`);
   const why = await page.textContent(".msg.assistant >> nth=-1 >> .app-answer");
-  ok(/A IA falhou: (a conexão com a IA caiu no meio da resposta: tente de novo|não deu para falar com a IA: confira a internet)\./.test(why) && await page.locator(".msg.assistant >> nth=-1 >> [data-retry]").count() === 1,
+  ok(/A IA na nuvem não respondeu: (a conexão com a IA caiu no meio da resposta: tente de novo|não deu para falar com a IA: confira a internet)\./.test(why) && await page.locator(".msg.assistant >> nth=-1 >> [data-retry]").count() === 1,
     `a resposta sem IA explica a falha sem texto técnico e oferece tentar de novo (${why.trim()})`);
   const askedBefore = await page.locator(".msg.user:has-text('E se a internet caiu?')").count();
   await page.click(".msg.assistant >> nth=-1 >> [data-retry]");
@@ -773,6 +774,18 @@ try {
   await page.waitForSelector(".proposal", { timeout: 20000 });
   const cards = await page.locator(".proposal button").allTextContents();
   ok(cards.join("|") === "Adicionado ✓|Apagado ✓|Adicionado ✓", `os cartões continuam na conversa depois de recarregar, marcados como feitos (${cards.join(" | ")})`);
+
+  // No app de verdade, o fetch até o computador é o CapacitorHttp, que ignora o cancelamento:
+  // sem como parar de fato, o botão "Parar" não aparece.
+  await page.goto(`${APP}/chat`);
+  await page.waitForSelector("form[data-form=ask]", { timeout: 15000 });
+  await page.fill("textarea[name=message]", "Me conta uma história sem pressa");
+  await page.click("form[data-form=ask] button.send");
+  await page.waitForSelector(".msg.pending");
+  await page.waitForTimeout(500);
+  ok(await page.locator("[data-stop]").count() === 0 && await page.locator("form[data-form=ask] .send").isDisabled(),
+    "pelo computador pareado, não aparece um \"Parar\" que não pararia nada");
+  await page.waitForSelector(".msg.assistant:has-text('Sem pressa, aqui está')", { timeout: 30000 });
 
   // Bloqueio do app com a senha (sem biometria no navegador de teste).
   await page.goto(`${APP}/configuracoes`);

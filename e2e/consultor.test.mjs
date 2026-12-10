@@ -36,8 +36,9 @@ const HOSTILE = `**<img src=x onerror="window.pwned=1">** R$ 1,00<script>window.
 | x | y |`;
 
 // Responde em pedaços; "devagar" demora mais entre eles; "falha" devolve erro do provedor.
+let aborted = 0; // respostas que o app cancelou no meio (o "Parar" chega até a IA)
 const ai = createServer((req, res) => {
-  if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "qwen3.5:9b" }] }));
+  if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "qwen3.5:9b" }, { name: "gpt-oss:20b-cloud" }] }));
   if (req.url !== "/api/chat") return res.writeHead(404).end();
   let body = "";
   req.on("data", (c) => (body += c));
@@ -46,7 +47,9 @@ const ai = createServer((req, res) => {
     if (/falha/i.test(q)) return res.writeHead(500).end(JSON.stringify({ error: "modelo sem memória" }));
     const text = /longa/i.test(q) ? LONG : /hostil/i.test(q) ? HOSTILE : "Você gastou **R$ 1.104,90** com mercado.";
     res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+    res.on("close", () => { if (!res.writableEnded) aborted++; });
     for (const piece of text.match(/[\s\S]{1,5}/g)) {
+      if (res.destroyed) return;
       res.write(JSON.stringify({ message: { role: "assistant", content: piece }, done: false }) + "\n");
       await new Promise((r) => setTimeout(r, /devagar/i.test(q) ? 40 : 8));
     }
@@ -57,6 +60,10 @@ await new Promise((r) => ai.listen(AI, "127.0.0.1", r));
 
 const server = await serve(BIN, ["-data", mkdtempSync(join(tmpdir(), "finan-e2e-consultor-")), "-no-browser", "-addr", `127.0.0.1:${PORT}`], B, {
   env: { ...process.env, FINAN_PASSWORD: "", FINAN_AI_PRESET: "ollama", FINAN_AI_MODEL: "qwen3.5:9b", FINAN_AI_BASE_URL: `http://127.0.0.1:${AI}` } });
+
+const PORT_CLOUD = 18660 + OFF, BC = `http://127.0.0.1:${PORT_CLOUD}`;
+const cloudServer = await serve(BIN, ["-data", mkdtempSync(join(tmpdir(), "finan-e2e-consultor-nuvem-")), "-no-browser", "-addr", `127.0.0.1:${PORT_CLOUD}`], BC, {
+  env: { ...process.env, FINAN_PASSWORD: "", FINAN_AI_PRESET: "ollama", FINAN_AI_MODEL: "gpt-oss:20b-cloud", FINAN_AI_BASE_URL: `http://127.0.0.1:${AI}` } });
 
 const browser = await (process.env.BROWSER === "webkit" ? webkit : chromium).launch();
 const errors = [];
@@ -94,6 +101,7 @@ try {
   ok(/Otávio está escrevendo/.test(during.status), `o leitor de tela ouve quem está escrevendo ("${during.status}")`);
   await done(page);
   const partials = await page.evaluate(() => window.partials);
+  ok(!partials.some((p) => /\|/.test(p)), `linha de tabela pela metade não aparece com os | crus ${JSON.stringify(partials.filter((p) => /\|/.test(p)).slice(0, 1))}`);
   ok(partials.length > 5 && !partials.some((p) => p.includes("**")), `o negrito pela metade não aparece como ** durante a geração (${partials.length} pedaços) ${JSON.stringify(partials.filter((p) => p.includes("**")).slice(0, 2))}`);
   const after = await page.evaluate(() => {
     const last = [...document.querySelectorAll(".msg.assistant")].at(-1);
@@ -179,9 +187,155 @@ try {
   const kept = await desk.evaluate(() => document.activeElement?.getAttribute("href"));
   ok(kept === "/metas", `o foco fica onde a pessoa colocou durante a geração (${kept})`);
   await desk.close();
+
+  // 4. Segunda rodada: copiar, tabela que rola, nova conversa, onde a IA falhou e parar.
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (process.env.BROWSER !== "webkit") await ctx2.grantPermissions(["clipboard-read", "clipboard-write"], { origin: B });
+  const conv = await ctx2.newPage();
+  watchErrors(conv, errors);
+  conv.setDefaultTimeout(20000);
+  let dialogs = 0;
+  conv.on("dialog", (d) => { dialogs++; d.dismiss(); });
+  await conv.goto(`${B}/chat`);
+  await conv.waitForSelector(".composer textarea");
+  await send(conv, "Análise longa");
+  await done(conv);
+
+  // Copiar: o texto que a IA mandou, não o HTML desenhado.
+  const copy = conv.locator(".msg.assistant >> nth=-1 >> [data-copy]");
+  ok(await copy.count() === 1, "cada resposta tem \"Copiar resposta\"");
+  await copy.click();
+  await conv.waitForFunction(() => /Copiado/.test(document.querySelector(".msg.assistant:last-of-type [data-copy]")?.textContent || [...document.querySelectorAll("[data-copy]")].at(-1).textContent));
+  const copied = await conv.evaluate(() => navigator.clipboard.readText().catch(() => null));
+  if (copied !== null) ok(copied === LONG, `o texto copiado é o original da resposta (${JSON.stringify((copied || "").slice(0, 40))}…)`);
+  else console.log("     (este navegador não deixa o teste ler a área de transferência: só o aviso foi conferido)");
+  ok(/copiada/.test(await conv.evaluate(() => document.querySelector("[data-chat-status]")?.textContent || "")), "o leitor de tela ouve que a resposta foi copiada");
+
+  // Tabela larga no celular: sombra nas bordas indica que rola.
+  const shadow = await conv.evaluate(() => { const t = [...document.querySelectorAll(".msg.assistant .md-table")].at(-1); return { wide: t.scrollWidth > t.clientWidth, bg: getComputedStyle(t).backgroundImage }; });
+  ok(shadow.wide && /radial-gradient/.test(shadow.bg), `tabela larga com sombra de rolagem (larga=${shadow.wide})`);
+
+  // Onde a IA falhou: a IA deste computador (Ollama local).
+  await send(conv, "Simula uma falha");
+  await done(conv);
+  const localWhy = await conv.textContent(".msg.assistant >> nth=-1 >> .app-answer");
+  ok(/IA deste computador não respondeu/.test(localWhy), `a falha diz que é a IA deste computador (${localWhy.trim()})`);
+
+  // Parar: cancela a requisição até a IA, nada fica no histórico e a pergunta volta para a caixa.
+  const before = await conv.evaluate(async () => (await (await fetch("/api/chat")).json()).history.length);
+  const abortedBefore = aborted;
+  await send(conv, "Análise longa, devagar");
+  await conv.waitForSelector(".msg.pending .partial h4"); // já passou do primeiro parágrafo
+  const stop = conv.locator("[data-stop]");
+  ok(await stop.count() === 1 && /Parar/.test(await stop.getAttribute("aria-label")), "enquanto a IA escreve, o botão vira \"Parar\"");
+  await stop.click();
+  await done(conv);
+  await new Promise((r) => setTimeout(r, 300));
+  const stopped = await conv.evaluate(async () => ({
+    note: document.querySelector(".msg.stopped")?.innerText || "",
+    draft: document.querySelector(".composer textarea").value,
+    app: [...document.querySelectorAll(".msg.assistant")].at(-1)?.innerText.includes("Resposta do app"),
+    saved: (await (await fetch("/api/chat")).json()).history.length,
+    status: document.querySelector("[data-chat-status]")?.textContent || "",
+  }));
+  ok(/Interrompida/.test(stopped.note) && /Onde o dinheiro foi|Resumo/.test(stopped.note), `o texto parcial fica, marcado como interrompido (${JSON.stringify(stopped.note.slice(-120))})`);
+  ok(stopped.draft === "Análise longa, devagar", `a pergunta volta para a caixa (${stopped.draft})`);
+  ok(stopped.saved === before, `nada novo fica no histórico (${before} → ${stopped.saved})`);
+  ok(aborted > abortedBefore, "o cancelamento chega até a IA");
+  ok(/interrompida/i.test(stopped.status), `o leitor de tela ouve que a resposta foi interrompida ("${stopped.status}")`);
+
+  const history = () => conv.evaluate(async () => (await (await fetch("/api/chat")).json()).history);
+  // Nada da resposta cancelada chega atrasado: espera mais que o tempo da resposta inteira.
+  const partialStopped = await conv.textContent(".msg.stopped");
+  await new Promise((r) => setTimeout(r, (LONG.length / 5) * 40 + 500));
+  ok(await conv.textContent(".msg.stopped") === partialStopped && (await history()).length === before && await conv.locator(".msg.pending").count() === 0,
+    "depois de parar, nada da resposta cancelada chega atrasado");
+  // Recarregar: a resposta interrompida não existe em lugar nenhum.
+  await conv.reload();
+  await conv.waitForSelector(".composer textarea");
+  ok(await conv.locator(".msg.stopped").count() === 0 && (await history()).length === before && !(await history()).some((m) => m.content === "Análise longa, devagar"),
+    "recarregar a página não traz a resposta interrompida");
+  // Cancelar e perguntar de novo: só a resposta nova entra.
+  await send(conv, "Análise longa, devagar");
+  await conv.waitForSelector(".msg.pending .partial h4");
+  await conv.click("[data-stop]");
+  await done(conv);
+  await conv.locator(".composer textarea").fill("");
+  await send(conv, "Quanto foi o mercado agora?");
+  await done(conv);
+  const next = (await history()).slice(before);
+  ok(next.length === 2 && next[0].content === "Quanto foi o mercado agora?" && !/Onde o dinheiro foi/.test(next[1].content) && await conv.locator(".msg.stopped").count() === 0,
+    `depois de cancelar, a pergunta seguinte recebe só a própria resposta (${next.length} mensagens novas)`);
+  // Clique duplo no "Parar": o segundo toque cai no "Enviar", que está no mesmo lugar, e não pode reenviar.
+  let count = (await history()).length;
+  await send(conv, "Análise longa, devagar");
+  await conv.waitForSelector(".msg.pending .partial h4");
+  const composerTop = () => conv.evaluate(() => Math.round(document.querySelector(".composer").getBoundingClientRect().top));
+  const topBusy = await composerTop();
+  await conv.locator("[data-stop]").dblclick();
+  await new Promise((r) => setTimeout(r, 600));
+  ok(await conv.locator(".msg.pending").count() === 0 && (await history()).length === count && await conv.locator(".msg.stopped").count() === 1,
+    "clique duplo em Parar não reenvia a pergunta");
+  ok(Math.abs(await composerTop() - topBusy) <= 1, `a caixa de mensagem não pula quando a resposta para (${topBusy} → ${await composerTop()})`);
+  // Clique duplo no "Enviar": o segundo toque cai no "Parar" e não pode cancelar a pergunta.
+  await conv.locator(".composer textarea").fill("Mercado de novo, devagar");
+  await conv.locator(".composer .send").dblclick();
+  await done(conv);
+  ok(await conv.locator(".msg.stopped").count() === 0 && (await history()).length === count + 2,
+    "clique duplo em Enviar envia uma vez e não cancela");
+
+  // Área de transferência recusada: erro na tela, sem fingir que copiou.
+  await conv.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("negado", "NotAllowedError")); document.querySelector("[data-chat-status]").textContent = ""; });
+  await conv.locator("[data-copy]").last().click();
+  await conv.waitForSelector(".flash.err");
+  const denied = await conv.evaluate(() => ({ flash: document.querySelector(".flash.err").textContent, label: [...document.querySelectorAll("[data-copy]")].at(-1).textContent, status: document.querySelector("[data-chat-status]")?.textContent || "" }));
+  ok(/Não deu para copiar/.test(denied.flash) && denied.label === "Copiar resposta" && !/copiada/i.test(denied.status),
+    `cópia recusada não anuncia sucesso ${JSON.stringify(denied)}`);
+
+  // Nova conversa: janela do app, Esc cancela e devolve o foco; confirmar apaga.
+  const clear = conv.locator('[data-action="clear"]');
+  await clear.click();
+  const dlg = conv.locator('.modal:not([hidden]) [role="alertdialog"]');
+  ok(await dlg.count() === 1, "\"Nova conversa\" abre a janela do app");
+  ok(await conv.evaluate(() => !!document.activeElement?.closest('[role="alertdialog"]')), "o foco entra na janela");
+  await conv.keyboard.press("Escape");
+  ok(await dlg.count() === 0 && await conv.locator(".msg.assistant").count() > 0, "Esc fecha e a conversa continua");
+  ok(await conv.evaluate(() => document.activeElement?.dataset.action) === "clear", "o foco volta ao botão de nova conversa");
+  await clear.click();
+  await conv.click("[data-clear-confirm]");
+  await conv.waitForFunction(() => !document.querySelector(".msg.assistant"));
+  ok((await conv.evaluate(async () => (await (await fetch("/api/chat")).json()).history.length)) === 0, "confirmar apaga a conversa (também no computador)");
+  ok(dialogs === 0, `sem confirm() do navegador (${dialogs})`);
+  await ctx2.close();
+
+  // Sem API de área de transferência: o botão não aparece.
+  const noClip = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await noClip.addInitScript(() => Object.defineProperty(Navigator.prototype, "clipboard", { get: () => undefined }));
+  const nc = await noClip.newPage();
+  watchErrors(nc, errors);
+  nc.setDefaultTimeout(20000);
+  await nc.goto(`${B}/chat`);
+  await nc.waitForSelector(".composer textarea");
+  await send(nc, "Quanto gastei?");
+  await done(nc);
+  ok(await nc.locator("[data-copy]").count() === 0, "sem a API de área de transferência, o botão de copiar não aparece");
+  await noClip.close();
+
+  // Onde a IA falhou: a IA na nuvem (modelo de nuvem pelo Ollama).
+  const cl = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  watchErrors(cl, errors);
+  cl.setDefaultTimeout(20000);
+  await cl.goto(`${BC}/chat`);
+  await cl.waitForSelector(".composer textarea");
+  await send(cl, "Simula uma falha");
+  await done(cl);
+  const cloudWhy = await cl.textContent(".msg.assistant >> nth=-1 >> .app-answer");
+  ok(/IA na nuvem não respondeu/.test(cloudWhy), `a falha diz que é a IA na nuvem (${cloudWhy.trim()})`);
+  await cl.close();
 } finally {
   await browser.close();
   server.kill();
+  cloudServer.kill();
   ai.close();
 }
 ok(errors.length === 0, `sem erros de JavaScript ${JSON.stringify(errors)}`);

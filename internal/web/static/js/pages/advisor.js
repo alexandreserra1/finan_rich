@@ -8,12 +8,14 @@ import * as db from "../db.js";
 import * as finance from "../finance.js";
 import { endpoint, here, isApp } from "../device.js";
 import { applyProposal, proposalButton, proposalKind, saveNote } from "../notes-save.js";
-import { html, raw, today } from "../ui.js";
+import { closeModal, html, openModal, raw, today } from "../ui.js";
 
 export const needsData = false;
 
 let chat = null; // { history: [{role, content, proposals, agent}], suggest, model, ready, problem, busy, error, cloud, aiLocal, use }
 let pendingDraft = null;
+let controller = null; // a pergunta em andamento pelo computador: o "Parar" cancela por aqui
+let sendClickAt = -Infinity; // último clique em Enviar/Parar; digitar zera (ver bind)
 
 export function stageDraft(message) {
   const text = String(message).trim().slice(0, 500);
@@ -44,7 +46,8 @@ const md = (text) => raw(mdHTML(text));
 // só na tela (a resposta final chega inteira).
 function partialHTML(text) {
   const lines = text.replace(/\*+$/, "").split("\n");
-  if (lines.at(-1).split("**").length % 2 === 0) lines[lines.length - 1] += "**";
+  if (/^\s*\|/.test(lines.at(-1)) && !/^\s*\|.*\S.*\|\s*$/.test(lines.at(-1))) lines.pop(); // linha de tabela pela metade: espera fechar
+  if (lines.length && lines.at(-1).split("**").length % 2 === 0) lines[lines.length - 1] += "**";
   return mdHTML(lines.join("\n"));
 }
 
@@ -77,15 +80,29 @@ function answerBody(m, i) {
   return html`${n ? numbersCard(n, m.numbersOpen ?? false, i) : ""}${md(m.content)}`;
 }
 
+// where: onde roda a IA, para os avisos de falta dela (deste computador, do computador pareado ou na nuvem).
+const where = () => (chat.cloud || !chat.aiLocal ? "na nuvem" : isApp ? "do computador" : "deste computador");
+
 // aiState: o estado da IA no cabeçalho (pronta, sem IA ou sem conexão).
 function aiState() {
   if (chat.offline) return ["off", "Sem conexão com o computador"];
-  if (chat.problem) return ["none", "Sem IA agora"];
+  if (chat.problem) return ["none", `Sem a IA ${where()} agora`];
   if (!isApp) return ["ok", chat.model + (chat.aiLocal ? "" : " · na nuvem")];
   return ["ok", chat.model + (chat.cloud ? " · na nuvem" : " · no computador")];
 }
 
 const TRASH = "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6";
+const STOP_ICON = "M7 7h10v10H7z";
+
+// clearModal: "Nova conversa" pede confirmação na janela do app (openModal: Esc, fundo e foco).
+const clearModal = () => html`<div class="modal" id="clear-chat" hidden>
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="clear-chat-title" aria-describedby="clear-chat-desc"><div class="modal-form">
+    <div class="modal-head"><h2 id="clear-chat-title">Apagar toda a conversa?</h2></div>
+    <p id="clear-chat-desc" class="muted">As mensagens com o time saem daqui. Não dá para desfazer.</p>
+    <div class="modal-foot"><span class="spacer"></span><button type="button" class="secondary" data-close autofocus>Cancelar</button><button type="button" class="secondary danger" data-clear-confirm>Apagar conversa</button></div>
+  </div></div>
+</div>`;
 
 function head() {
   return html`<div class="page-head consultor-head"><div class="title"><h1>Seu dinheiro tem com quem conversar.</h1>
@@ -140,12 +157,17 @@ export function render(ctx) {
         </div>` : ""}
         ${chat.history.map((m, i) => m.role === "user" ? html`<div class="msg user">${md(m.content)}</div>` : html`<div class="msg assistant">
           <span class="msg-who">${face(member(m.agent), 28)}${member(m.agent).name} · ${member(m.agent).role}</span>${answerBody(m, i)}
-          ${m.app ? html`<p class="small muted app-answer">${m.aiError ? `Resposta do app, sem IA. A IA falhou: ${m.aiError.replace(/\.$/, "")}.` : "Resposta do app, sem IA."}</p>` : ""}
+          ${m.app ? html`<p class="small muted app-answer">${m.aiError ? `Resposta do app, sem IA. A IA ${where()} não respondeu: ${m.aiError.replace(/\.$/, "")}.` : "Resposta do app, sem IA."}</p>` : ""}
           ${m.app && !m.limit && i === chat.history.length - 1 && !chat.busy ? html`<button type="button" class="small-btn secondary" data-retry="${i}">${m.aiError ? "Tentar de novo com a IA" : "Perguntar à IA"}</button>` : ""}
           ${m.limit ? limitNotice() : ""}
           ${m.proposals?.length ? html`<div class="proposals">${m.proposals.map((p, j) => html`<div class="proposal"><span><small>${proposalKind(p)}</small>${p.label}</span>
             <button type="button" class="small-btn${p.action === "apagar" ? " danger" : ""}" data-propose="${i}:${j}" ${p.applied ? "disabled" : ""}>${proposalButton(p)[p.applied ? 1 : 0]}</button></div>`)}</div>` : ""}
-          <button type="button" class="link plain save-note" data-save="${i}">Salvar como nota</button></div>`)}
+          <div class="msg-actions"><button type="button" class="link plain save-note" data-save="${i}">Salvar como nota</button>
+          ${navigator.clipboard ? html`<button type="button" class="link plain save-note" data-copy="${i}">Copiar resposta</button>` : ""}</div></div>`)}
+        ${chat.stopped ? html`<div class="msg user">${md(chat.stopped.question)}</div><div class="msg assistant stopped">
+          <span class="msg-who">${face(member(chat.stopped.agent), 28)}${member(chat.stopped.agent).name} · ${member(chat.stopped.agent).role}</span>
+          ${chat.stopped.partial ? html`<div class="md">${raw(partialHTML(chat.stopped.partial))}</div>` : ""}
+          <p class="small muted app-answer">Interrompida. Não fica no histórico.</p></div>` : ""}
         ${chat.busy ? html`<div class="msg assistant pending"><span class="msg-who">${face(me, 28)}${me.name} · ${me.role}</span>
           ${chat.numbers ? numbersCard(chat.numbers, true) : ""}
           <div class="partial">${chat.partial ? raw(partialHTML(chat.partial)) : ""}</div>
@@ -156,14 +178,16 @@ export function render(ctx) {
         ${chat.suggest && !chat.busy ? html`<div class="handoff">${face(member(chat.suggest.agent), 28)}<span>Isso é com ${member(chat.suggest.agent).name} (${member(chat.suggest.agent).role}).</span>
           <button type="button" class="small-btn secondary" data-handoff>Perguntar para ${member(chat.suggest.agent).name}</button></div>` : ""}
       </div>
-      ${chat.busy ? "" : html`<div class="suggestions">${suggestionsFor(ctx, me.id).map((s) => html`<button type="button" data-suggest="${s}">${s}</button>`)}</div>`}
+      <div class="suggestions${chat.busy ? " waiting" : ""}">${suggestionsFor(ctx, me.id).map((s) => html`<button type="button" data-suggest="${s}">${s}</button>`)}</div>
       <form data-form="ask" class="chat-form" autocomplete="off">
         <div class="composer">
           <textarea name="message" rows="1" placeholder="Fale com ${me.name}…" aria-label="Mensagem para ${me.name}" required ${chat.busy ? "disabled" : ""}>${chat.draft || ""}</textarea>
-          <button type="submit" class="send" aria-label="Enviar" ${chat.busy ? "disabled" : ""}>${icon(SEND_ICON, 16)}</button>
+          ${chat.busy && controller ? html`<button type="button" class="send stop" data-stop aria-label="Parar resposta" title="Parar">${icon(STOP_ICON, 16)}</button>`
+            : html`<button type="submit" class="send" aria-label="Enviar" ${chat.busy ? "disabled" : ""}>${icon(SEND_ICON, 16)}</button>`}
         </div>
         <p class="composer-hint"><span class="desk-only">Enter envia · Shift+Enter quebra a linha · </span>O cálculo aparece primeiro. Nada é lançado sem você confirmar.</p>
       </form>
+      ${chat.history.length ? clearModal() : ""}
     </section>
     </div>`;
 }
@@ -257,6 +281,7 @@ async function ask(ctx, question, askAI = false) {
   // da tela cobriria a resposta.
   const typed = document.activeElement?.name === "message" && matchMedia("(pointer: fine)").matches;
   say(`${member(agent).name} está escrevendo…`);
+  chat.stopped = null;
   chat.history.push({ role: "user", content: question });
   chat.busy = true;
   chat.draft = "";
@@ -281,8 +306,14 @@ async function ask(ctx, question, askAI = false) {
       finish(ctx, agent, typed);
       return;
     }
+    // No navegador do computador dá para parar: cancelar a requisição cancela a IA lá, e o servidor
+    // não grava nada. No app pareado não: o fetch é o CapacitorHttp, que ignora o cancelamento.
+    if (!isApp) {
+      controller = new AbortController();
+      ctx.rerender(); // o botão de enviar vira "Parar"
+    }
     await window.finanSync?.(); // a IA vê os lançamentos mais recentes deste aparelho
-    const res = await call("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: question, agent, askAI }) });
+    const res = await call("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: question, agent, askAI }), signal: controller?.signal });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
     let answer = "";
     let app = null; // resposta do app, sem IA: { text, reason, limit }
@@ -301,6 +332,13 @@ async function ask(ctx, question, askAI = false) {
     chat.history.push(assistantMessage(app ? { answer: app.text, proposals, app: true, aiError: app.reason, limit: app.limit } : { answer, proposals }, agent, chat.numbers));
     suggestHandoff(question, agent, askAI);
   } catch (err) {
+    if (err.name === "AbortError") { // "Parar": o parcial fica na tela, fora do histórico; a pergunta volta para a caixa
+      chat.history.pop();
+      chat.stopped = { question, agent, partial: chat.partial };
+      chat.partial = "";
+      chat.draft = question;
+      return finish(ctx, agent, typed);
+    }
     chat.partial = "";
     // TypeError: fetch daqui; "network error": fetch do Go (IA na nuvem) que caiu no meio.
     const reason = err instanceof TypeError || /network error/.test(err.message) ? (chat.cloud ? "sem internet" : "sem conexão com o computador") : err.message;
@@ -323,9 +361,10 @@ async function ask(ctx, question, askAI = false) {
 // finish: fim da pergunta (com resposta, resposta do app ou erro): avisa e devolve o foco.
 function finish(ctx, agent, typed) {
   chat.busy = false;
+  controller = null;
   // Só se o foco não foi para outro lugar durante a geração (o redesenho do #app o perde de qualquer jeito).
   chat.refocus = typed && (document.activeElement === document.body || !!document.activeElement?.closest("#app"));
-  say(chat.error ? "" : `${member(agent).name} respondeu.`);
+  say(chat.error ? "" : chat.stopped ? "Resposta interrompida." : `${member(agent).name} respondeu.`);
   ctx.rerender();
 }
 
@@ -402,7 +441,10 @@ export function bind(root, ctx) {
   form.elements.message.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
-  form.elements.message.addEventListener("input", () => { chat.draft = form.elements.message.value; });
+  form.elements.message.addEventListener("input", (e) => {
+    chat.draft = form.elements.message.value;
+    if (e.isTrusted) sendClickAt = -Infinity; // digitou: o próximo clique é outro envio, não um duplo
+  });
   // Safari não tem field-sizing (app.css): aqui a caixa cresce com o texto.
   if (!CSS.supports("field-sizing", "content")) {
     const box = form.elements.message;
@@ -433,13 +475,35 @@ export function bind(root, ctx) {
   // Perguntar à IA / Tentar de novo: a mesma pergunta, agora para a IA (a resposta do app continua na conversa).
   root.querySelector("[data-retry]")?.addEventListener("click", (e) => !chat.busy && ask(ctx, chat.history[e.currentTarget.dataset.retry - 1].content, true));
   root.querySelector("[data-retry-error]")?.addEventListener("click", () => !chat.busy && chat.failed && ask(ctx, chat.failed));
-  root.querySelector('[data-action="clear"]')?.addEventListener("click", async () => {
-    if (!confirm("Apagar toda a conversa?")) return;
+  // "Enviar" e "Parar" ficam no mesmo lugar: o segundo toque de um clique duplo não reenvia a
+  // pergunta parada nem para a que acabou de sair. (e.detail não serve: zera quando o botão troca.)
+  form.querySelector(".send").addEventListener("click", (e) => {
+    const double = e.timeStamp - sendClickAt < 500;
+    sendClickAt = e.timeStamp;
+    if (double) return e.preventDefault();
+    if ("stop" in e.currentTarget.dataset) controller?.abort();
+  });
+  const clearDialog = root.querySelector("#clear-chat");
+  root.querySelector('[data-action="clear"]')?.addEventListener("click", (e) => openModal(clearDialog, e.currentTarget));
+  root.querySelector("[data-clear-confirm]")?.addEventListener("click", async () => {
     if (chat.cloud) await cloud.saveChat([]);
     else await call("/api/chat/limpar", { method: "POST" }).catch(() => {});
     chat.history = [];
+    chat.stopped = null;
+    closeModal(clearDialog);
+    chat.refocus = true; // a janela e o botão somem: o foco vai para a caixa de mensagem
     ctx.rerender();
   });
+  root.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(chat.history[Number(b.dataset.copy)].content);
+      b.textContent = "Copiado";
+      say("Resposta copiada.");
+      setTimeout(() => { if (b.isConnected) b.textContent = "Copiar resposta"; }, 2000);
+    } catch {
+      ctx.error(new Error("Não deu para copiar a resposta."));
+    }
+  }));
   root.querySelectorAll("[data-propose]").forEach((b) => b.addEventListener("click", async () => {
     const [i, j] = b.dataset.propose.split(":").map(Number);
     const p = chat.history[i].proposals[j];
