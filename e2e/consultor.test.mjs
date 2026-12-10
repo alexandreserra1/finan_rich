@@ -75,10 +75,12 @@ async function open(width) {
   await page.waitForSelector(".composer textarea");
   return page;
 }
+// fill + press no próprio campo: a primeira sincronização pode redesenhar a tela no meio, e teclas
+// soltas iriam para o corpo da página (a pergunta nem sairia).
 const send = async (page, q) => {
-  await page.locator(".composer textarea").focus();
-  await page.keyboard.type(q);
-  await page.keyboard.press("Enter");
+  const box = page.locator(".composer textarea");
+  await box.fill(q);
+  await box.press("Enter");
 };
 const done = (page) => page.waitForFunction(() => !document.querySelector(".msg.pending"));
 
